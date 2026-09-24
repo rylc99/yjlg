@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "sourceDirectory": ".",
+  "articlesDirectory": "content/articles",
+  "mapFile": "content/migration-map.json",
+  "extension": ".md",
+  "hashAlgorithm": "sha256",
+  "conflictPolicy": "error",
+  "encodingCandidates": ["utf-8", "gb18030", "utf-16le", "utf-16be"]
+}
