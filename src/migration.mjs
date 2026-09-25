@@ -51,3 +51,64 @@ export function loadConfig(root, configRelativePath = 'config/migration.config.j
   return config;
 }
 
+export function readMigrationMap(root, config) {
+  const mapPath = assertSafeRelativePath(config.mapFile, root);
+  if (!fs.existsSync(mapPath)) return null;
+  let map;
+  try {
+    map = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+  } catch (error) {
+    throw new MigrationError(`Invalid migration map JSON: ${error.message}`, 'MAP_INVALID');
+  }
+  if (!map || map.schemaVersion !== MIGRATION_SCHEMA_VERSION || !Array.isArray(map.entries)) {
+    throw new MigrationError('Migration map has an unsupported schema', 'MAP_INVALID');
+  }
+  return map;
+}
+
+export function buildMigrationMap(root, config) {
+  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root);
+  const articlesDir = toPosix(config.articlesDirectory).replace(/\/+$/, '');
+  const names = rootLevelMarkdownFiles(sourceDir, config.extension);
+  const seenTargets = new Set();
+  const entries = names.map((name) => {
+    const sourceAbsolute = path.join(sourceDir, name);
+    const buffer = fs.readFileSync(sourceAbsolute);
+    const targetRelative = `${articlesDir}/${name}`;
+    const targetAbsolute = assertSafeRelativePath(targetRelative, root);
+    if (seenTargets.has(targetRelative)) {
+      throw new MigrationError(`Duplicate target path: ${targetRelative}`, 'TARGET_COLLISION');
+    }
+    seenTargets.add(targetRelative);
+    const info = inspectBytes(buffer, config.encodingCandidates);
+    return {
+      sourcePath: projectRelative(root, sourceAbsolute),
+      targetPath: targetRelative,
+      originalFilename: name,
+      encoding: info.encoding,
+      bom: info.bom,
+      lineEndings: info.lineEndings,
+      byteSize: buffer.length,
+      sha256: sha256Hex(buffer),
+    };
+  });
+  return {
+    schemaVersion: MIGRATION_SCHEMA_VERSION,
+    generatedAt: new Date().toISOString(),
+    hashAlgorithm: config.hashAlgorithm,
+    totalFiles: entries.length,
+    entries,
+  };
+}
+
+export function writeJsonAtomic(filePath, value) {
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const tempFile = `${filePath}.tmp-${process.pid}-${Date.now()}`;
+  try {
+    fs.writeFileSync(tempFile, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+    fs.renameSync(tempFile, filePath);
+  } finally {
+    if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+  }
+}
