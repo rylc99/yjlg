@@ -67,3 +67,12 @@ export function detectEncoding(buffer, candidates = ['utf-8', 'gb18030', 'utf-16
   }
   return 'UNKNOWN';
 }
+
+export function inspectBytes(buffer, candidates) {
+  return {
+    encoding: detectEncoding(buffer, candidates),
+    bom: detectBom(buffer),
+    lineEndings: detectLineEndings(buffer),
+    byteSize: buffer.length,
+  };
+}
