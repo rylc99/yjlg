@@ -45,3 +45,25 @@ export function detectLineEndings(buffer) {
   if (crlf > 0) return 'CRLF';
   return loneLf > 0 ? 'LF' : 'CR';
 }
+
+/**
+ * Detects a text encoding without mutating the original bytes.
+ * BOM takes priority; otherwise strict decoders are tried in order.
+ */
+export function detectEncoding(buffer, candidates = ['utf-8', 'gb18030', 'utf-16le', 'utf-16be']) {
+  if (!Buffer.isBuffer(buffer)) {
+    throw new TypeError('detectEncoding expects a Buffer');
+  }
+  const bom = BOMS.find((entry) => startsWithBytes(buffer, entry.bytes));
+  if (bom) return bom.label;
+
+  for (const encoding of candidates) {
+    try {
+      new TextDecoder(encoding, { fatal: true }).decode(buffer);
+      return encoding.toUpperCase();
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return 'UNKNOWN';
+}
