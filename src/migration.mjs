@@ -112,3 +112,56 @@ export function writeJsonAtomic(filePath, value) {
     if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
   }
 }
+
+export function migrate(root = process.cwd(), options = {}) {
+  const config = options.config || loadConfig(root);
+  const existingMap = readMigrationMap(root, config);
+  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root);
+  const remaining = rootLevelMarkdownFiles(sourceDir, config.extension);
+
+  if (remaining.length === 0) {
+    if (!existingMap) {
+      throw new MigrationError('No root Markdown files to migrate and no migration map exists', 'NOTHING_TO_MIGRATE');
+    }
+    return { status: 'already-migrated', migratedCount: 0, totalFiles: existingMap.totalFiles };
+  }
+
+  if (existingMap) {
+    throw new MigrationError(
+      'Root Markdown files coexist with an existing migration map; verify or roll back first',
+      'PARTIAL_MIGRATION',
+    );
+  }
+
+  const map = buildMigrationMap(root, config);
+  const targetDir = assertSafeRelativePath(config.articlesDirectory, root);
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  const migrated = [];
+  for (const entry of map.entries) {
+    const sourceAbsolute = assertSafeRelativePath(entry.sourcePath, root);
+    const targetAbsolute = assertSafeRelativePath(entry.targetPath, root);
+    const buffer = fs.readFileSync(sourceAbsolute);
+    if (!verifyChecksum(buffer, entry.sha256)) {
+      throw new MigrationError(`Source changed during migration: ${entry.sourcePath}`, 'CHECKSUM_MISMATCH');
+    }
+    if (fs.existsSync(targetAbsolute)) {
+      const existing = fs.readFileSync(targetAbsolute);
+      if (config.conflictPolicy === 'error' && sha256Hex(existing) !== entry.sha256) {
+        throw new MigrationError(`Target already exists with different content: ${entry.targetPath}`, 'TARGET_CONFLICT');
+      }
+    }
+    fs.writeFileSync(targetAbsolute, buffer);
+    if (sha256Hex(fs.readFileSync(targetAbsolute)) !== entry.sha256) {
+      throw new MigrationError(`Target verification failed: ${entry.targetPath}`, 'CHECKSUM_MISMATCH');
+    }
+    migrated.push(entry);
+  }
+
+  // Delete originals only after every copy has been byte-verified.
+  for (const entry of migrated) {
+    fs.unlinkSync(assertSafeRelativePath(entry.sourcePath, root));
+  }
+  writeJsonAtomic(assertSafeRelativePath(config.mapFile, root), map);
+  return { status: 'migrated', migratedCount: migrated.length, totalFiles: map.totalFiles };
+}
