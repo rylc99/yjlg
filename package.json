@@ -1,0 +1,17 @@
+{
+  "name": "yjlg-content-restructure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Lossless content migration baseline and integrity tooling for the yjlg Markdown archive",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "migrate": "node scripts/migrate.mjs migrate",
+    "verify": "node scripts/migrate.mjs verify",
+    "status": "node scripts/migrate.mjs status",
+    "rollback": "node scripts/migrate.mjs rollback",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
