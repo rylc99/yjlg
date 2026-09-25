@@ -14,3 +14,34 @@ export function startsWithBytes(buffer, bytes) {
   return true;
 }
 
+export function detectBom(buffer) {
+  const match = BOMS.find((bom) => startsWithBytes(buffer, bom.bytes));
+  return match ? match.label : null;
+}
+
+export function detectLineEndings(buffer) {
+  if (!Buffer.isBuffer(buffer)) {
+    throw new TypeError('detectLineEndings expects a Buffer');
+  }
+  let crlf = 0;
+  let loneLf = 0;
+  let loneCr = 0;
+  for (let i = 0; i < buffer.length; i += 1) {
+    const byte = buffer[i];
+    if (byte === 0x0d) {
+      if (buffer[i + 1] === 0x0a) {
+        crlf += 1;
+        i += 1;
+      } else {
+        loneCr += 1;
+      }
+    } else if (byte === 0x0a) {
+      loneLf += 1;
+    }
+  }
+  const kinds = [crlf > 0, loneLf > 0, loneCr > 0].filter(Boolean).length;
+  if (kinds === 0) return 'NONE';
+  if (kinds > 1) return 'MIXED (CRLF/LF/CR)';
+  if (crlf > 0) return 'CRLF';
+  return loneLf > 0 ? 'LF' : 'CR';
+}
