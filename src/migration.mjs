@@ -221,3 +221,56 @@ export function verifyMigration(root = process.cwd(), options = {}) {
 
   return { ok: errors.length === 0, totalFiles: map.entries.length, errors };
 }
+
+export function rollbackMigration(root = process.cwd(), options = {}) {
+  const config = options.config || loadConfig(root);
+  const map = readMigrationMap(root, config);
+  if (!map) {
+    throw new MigrationError('Migration map not found; nothing to roll back', 'MAP_MISSING');
+  }
+  const verification = verifyMigration(root, { config });
+  if (!verification.ok) {
+    throw new MigrationError(
+      `Cannot roll back: migrated files are not intact (${verification.errors.join('; ')})`,
+      'ROLLBACK_UNSAFE',
+    );
+  }
+  const restored = [];
+  for (const entry of map.entries) {
+    const sourceAbs = assertSafeRelativePath(entry.sourcePath, root);
+    const targetAbs = assertSafeRelativePath(entry.targetPath, root);
+    const buffer = fs.readFileSync(targetAbs);
+    fs.writeFileSync(sourceAbs, buffer);
+    if (!verifyChecksum(fs.readFileSync(sourceAbs), entry.sha256)) {
+      fs.unlinkSync(sourceAbs);
+      throw new MigrationError(`Rollback verification failed: ${entry.sourcePath}`, 'CHECKSUM_MISMATCH');
+    }
+    restored.push(entry);
+  }
+  for (const entry of restored) {
+    fs.unlinkSync(assertSafeRelativePath(entry.targetPath, root));
+  }
+  const articlesDir = assertSafeRelativePath(config.articlesDirectory, root);
+  if (fs.existsSync(articlesDir) && fs.readdirSync(articlesDir).length === 0) {
+    fs.rmdirSync(articlesDir);
+  }
+  fs.unlinkSync(assertSafeRelativePath(config.mapFile, root));
+  return { status: 'rolled-back', restoredCount: restored.length };
+}
+
+export function migrationStatus(root = process.cwd(), options = {}) {
+  const config = options.config || loadConfig(root);
+  const map = readMigrationMap(root, config);
+  const rootFiles = rootLevelMarkdownFiles(assertSafeRelativePath(config.sourceDirectory, root), config.extension);
+  const articlesDir = assertSafeRelativePath(config.articlesDirectory, root);
+  const articleFiles = fs.existsSync(articlesDir)
+    ? fs.readdirSync(articlesDir).filter((name) => name.toLowerCase().endsWith(config.extension))
+    : [];
+  return {
+    mapExists: Boolean(map),
+    mappedCount: map ? map.entries.length : 0,
+    rootMarkdownCount: rootFiles.length,
+    articleMarkdownCount: articleFiles.length,
+    verified: map ? verifyMigration(root, { config }) : null,
+  };
+}
