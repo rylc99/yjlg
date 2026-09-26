@@ -165,3 +165,59 @@ export function migrate(root = process.cwd(), options = {}) {
   writeJsonAtomic(assertSafeRelativePath(config.mapFile, root), map);
   return { status: 'migrated', migratedCount: migrated.length, totalFiles: map.totalFiles };
 }
+
+export function verifyMigration(root = process.cwd(), options = {}) {
+  const config = options.config || loadConfig(root);
+  const map = readMigrationMap(root, config);
+  if (!map) {
+    throw new MigrationError('Migration map not found; run migrate first', 'MAP_MISSING');
+  }
+  const errors = [];
+  if (map.totalFiles !== map.entries.length) {
+    errors.push(`totalFiles (${map.totalFiles}) does not match entries length (${map.entries.length})`);
+  }
+  const seenSources = new Set();
+  const seenTargets = new Set();
+
+  for (const entry of map.entries) {
+    try {
+      const sourceAbs = assertSafeRelativePath(entry.sourcePath, root);
+      const targetAbs = assertSafeRelativePath(entry.targetPath, root);
+      if (seenSources.has(entry.sourcePath)) errors.push(`Duplicate sourcePath: ${entry.sourcePath}`);
+      if (seenTargets.has(entry.targetPath)) errors.push(`Duplicate targetPath: ${entry.targetPath}`);
+      seenSources.add(entry.sourcePath);
+      seenTargets.add(entry.targetPath);
+      if (fs.existsSync(sourceAbs)) errors.push(`Root original still present: ${entry.sourcePath}`);
+      if (!fs.existsSync(targetAbs)) {
+        errors.push(`Missing migrated file: ${entry.targetPath}`);
+        continue;
+      }
+      const buffer = fs.readFileSync(targetAbs);
+      if (!verifyChecksum(buffer, entry.sha256, map.hashAlgorithm)) {
+        errors.push(`Checksum mismatch: ${entry.targetPath}`);
+      }
+      const info = inspectBytes(buffer, config.encodingCandidates);
+      if (info.encoding !== entry.encoding) errors.push(`Encoding mismatch: ${entry.targetPath}`);
+      if (info.lineEndings !== entry.lineEndings) errors.push(`Line ending mismatch: ${entry.targetPath}`);
+      if (buffer.length !== entry.byteSize) errors.push(`Size mismatch: ${entry.targetPath}`);
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+
+  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root);
+  const leftoverRoot = rootLevelMarkdownFiles(sourceDir, config.extension);
+  if (leftoverRoot.length > 0) errors.push(`Unmigrated root Markdown files: ${leftoverRoot.join(', ')}`);
+
+  const targetDir = assertSafeRelativePath(config.articlesDirectory, root);
+  const actualTargets = fs.existsSync(targetDir)
+    ? fs.readdirSync(targetDir, { withFileTypes: true })
+      .filter((item) => item.isFile() && item.name.toLowerCase().endsWith(config.extension))
+      .map((item) => `${toPosix(config.articlesDirectory).replace(/\/+$/, '')}/${item.name}`)
+    : [];
+  for (const file of actualTargets) {
+    if (!seenTargets.has(file)) errors.push(`Unexpected file in articles directory: ${file}`);
+  }
+
+  return { ok: errors.length === 0, totalFiles: map.entries.length, errors };
+}
