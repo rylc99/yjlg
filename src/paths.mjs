@@ -31,3 +31,11 @@ export function assertSafeRelativePath(relativePath, root, options = {}) {
   }
   return resolvedTarget;
 }
+
+export function projectRelative(root, absolutePath) {
+  const rel = toPosix(path.relative(path.resolve(root), path.resolve(absolutePath)));
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(`Path is outside project root: ${absolutePath}`);
+  }
+  return rel;
+}
