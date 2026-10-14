@@ -12,3 +12,16 @@ test('sha256Hex rejects unsupported input types', () => {
   assert.throws(() => sha256Hex(123), TypeError);
   assert.throws(() => sha256Hex(null), TypeError);
 });
+
+test('verifyChecksum validates matching digests case-insensitively', () => {
+  const digest = sha256Hex('content');
+  assert.equal(verifyChecksum('content', digest), true);
+  assert.equal(verifyChecksum('content', digest.toUpperCase()), true);
+  assert.equal(verifyChecksum('other', digest), false);
+});
+
+test('verifyChecksum rejects invalid algorithm or malformed digest', () => {
+  assert.throws(() => verifyChecksum('a', sha256Hex('a'), 'md5'), /Unsupported hash algorithm/);
+  assert.throws(() => verifyChecksum('a', 'short'), /64-character hex/);
+  assert.throws(() => verifyChecksum('a', 'z'.repeat(64)), /64-character hex/);
+});
