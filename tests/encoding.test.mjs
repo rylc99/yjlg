@@ -20,3 +20,16 @@ test('detectEncoding prioritizes BOM over content guesses', () => {
   assert.equal(detectEncoding(Buffer.from('D6D0CEC4C4DABDBD', 'hex'), ['utf-8', 'gb18030']), 'GB18030');
   assert.equal(detectEncoding(Buffer.from([0xff, 0xfe])), 'UTF-16LE with BOM');
 });
+
+test('detectEncoding rejects non-Buffer input and reports UNKNOWN', () => {
+  assert.throws(() => detectEncoding('text'), TypeError);
+  assert.equal(detectEncoding(Buffer.from([0x81, 0x80, 0xff]), ['utf-8']), 'UNKNOWN');
+});
+
+test('detectLineEndings distinguishes CRLF, LF, CR, mixed and none', () => {
+  assert.equal(detectLineEndings(Buffer.from('a\r\nb\r\n')), 'CRLF');
+  assert.equal(detectLineEndings(Buffer.from('a\nb\n')), 'LF');
+  assert.equal(detectLineEndings(Buffer.from('a\rb\r')), 'CR');
+  assert.equal(detectLineEndings(Buffer.from('a\r\nb\n')), 'MIXED (CRLF/LF/CR)');
+  assert.equal(detectLineEndings(Buffer.from('plain')), 'NONE');
+});
