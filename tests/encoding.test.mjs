@@ -33,3 +33,12 @@ test('detectLineEndings distinguishes CRLF, LF, CR, mixed and none', () => {
   assert.equal(detectLineEndings(Buffer.from('a\r\nb\n')), 'MIXED (CRLF/LF/CR)');
   assert.equal(detectLineEndings(Buffer.from('plain')), 'NONE');
 });
+
+test('inspectBytes returns size, encoding, bom and line endings', () => {
+  const buffer = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('标题\r\n正文')]);
+  const info = inspectBytes(buffer);
+  assert.equal(info.byteSize, buffer.length);
+  assert.equal(info.encoding, 'UTF-8 with BOM');
+  assert.equal(info.bom, 'UTF-8 with BOM');
+  assert.equal(info.lineEndings, 'CRLF');
+});
