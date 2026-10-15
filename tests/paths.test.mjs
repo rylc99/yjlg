@@ -20,3 +20,23 @@ test('assertSafeRelativePath blocks traversal, absolute paths and empty values',
     assert.throws(() => assertSafeRelativePath(bad, root), `should reject: ${bad}`);
   }
 });
+
+test('projectRelative returns POSIX relative path and rejects escapes', () => {
+  assert.equal(projectRelative('/tmp/p', '/tmp/p/content/a.md'), 'content/a.md');
+  assert.throws(() => projectRelative('/tmp/p', '/tmp/other/a.md'), /outside project root/);
+});
+
+test('rootLevelMarkdownFiles lists only .md files in root sorted by name', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yjlg-paths-'));
+  try {
+    fs.writeFileSync(path.join(dir, 'b.md'), 'b');
+    fs.writeFileSync(path.join(dir, 'a.md'), 'a');
+    fs.writeFileSync(path.join(dir, 'c.MD'), 'c');
+    fs.writeFileSync(path.join(dir, 'notes.txt'), 'n');
+    fs.mkdirSync(path.join(dir, 'sub.md'));
+    assert.deepEqual(rootLevelMarkdownFiles(dir), ['a.md', 'b.md', 'c.MD']);
+    assert.deepEqual(rootLevelMarkdownFiles(dir, '.txt'), ['notes.txt']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
