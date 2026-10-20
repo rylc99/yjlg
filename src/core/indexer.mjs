@@ -49,3 +49,72 @@ export function collectMarkdownPaths(root, config) {
  * Per-file failures (encoding, empty body, invalid frontmatter, missing title)
  * are collected in `errors` and never abort processing of remaining files.
  */
+export function buildContentIndex(root = process.cwd(), options = {}) {
+  const config = options.config || loadConfig(root);
+  const indexPath = assertSafeRelativePath(options.indexFile || DEFAULT_INDEX_FILE, root);
+  const corpus = collectMarkdownPaths(root, config);
+  const entries = [];
+  const errors = [];
+  const usedSlugs = new Set();
+
+  for (const file of corpus.files) {
+    let buffer;
+    try {
+      buffer = fs.readFileSync(file.absolutePath);
+    } catch (error) {
+      errors.push(normalizeParseError(error, file.relativePath));
+      continue;
+    }
+
+    const result = safeParseMarkdownBuffer(buffer, {
+      sourcePath: file.relativePath,
+      filename: file.filename,
+    });
+    if (!result.ok) {
+      errors.push({
+        ...result.error,
+        filePath: file.relativePath,
+        details: { ...result.error.details, filename: file.filename },
+      });
+      continue;
+    }
+
+    try {
+      const document = createDocument(result.document, file.relativePath);
+      document.slug = allocateSlug(result.document.slug || file.filename, usedSlugs, file.relativePath);
+      entries.push(document);
+    } catch (error) {
+      errors.push(normalizeParseError(error, file.relativePath));
+    }
+  }
+
+  const payload = createIndexPayload({
+    sourceDirectory: corpus.relativeDirectory,
+    entries,
+    errors,
+    generatedAt: options.generatedAt,
+  });
+
+  const validationErrors = validateIndexPayload(payload);
+  if (validationErrors.length > 0) {
+    throw new ParseError(
+      ParseErrorCode.INDEX_WRITE_ERROR,
+      `Generated index failed validation: ${validationErrors.join('; ')}`,
+      { filePath: DEFAULT_INDEX_FILE, details: { validationErrors } },
+    );
+  }
+
+  if (options.write !== false) {
+    try {
+      writeJsonAtomic(indexPath, payload);
+    } catch (error) {
+      throw new ParseError(
+        ParseErrorCode.INDEX_WRITE_ERROR,
+        `Failed to write index: ${error.message}`,
+        { filePath: DEFAULT_INDEX_FILE },
+      );
+    }
+  }
+
+  return payload;
+}
