@@ -27,3 +27,25 @@ export function resolveCorpusDirectory(root, config, map = readMigrationMap(root
     map,
   };
 }
+
+export function collectMarkdownPaths(root, config) {
+  const corpus = resolveCorpusDirectory(root, config);
+  const dir = corpus.absoluteDirectory;
+  if (!fs.existsSync(dir)) return { ...corpus, files: [] };
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  const files = entries
+    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(config.extension))
+    .map((entry) => ({
+      filename: entry.name,
+      absolutePath: path.join(dir, entry.name),
+      relativePath: projectRelative(root, path.join(dir, entry.name)),
+    }))
+    .sort((a, b) => a.filename.localeCompare(b.filename, 'en'));
+  return { ...corpus, files };
+}
+
+/**
+ * Builds `content/index.json` from all Markdown files in the corpus.
+ * Per-file failures (encoding, empty body, invalid frontmatter, missing title)
+ * are collected in `errors` and never abort processing of remaining files.
+ */
