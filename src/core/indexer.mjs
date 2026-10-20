@@ -118,3 +118,27 @@ export function buildContentIndex(root = process.cwd(), options = {}) {
 
   return payload;
 }
+
+export function readContentIndex(root = process.cwd(), options = {}) {
+  const indexPath = assertSafeRelativePath(options.indexFile || DEFAULT_INDEX_FILE, root);
+  if (!fs.existsSync(indexPath)) return null;
+  let payload;
+  try {
+    payload = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
+  } catch (error) {
+    throw new ParseError(
+      ParseErrorCode.INDEX_WRITE_ERROR,
+      `Invalid index JSON: ${error.message}`,
+      { filePath: DEFAULT_INDEX_FILE },
+    );
+  }
+  const errors = validateIndexPayload(payload);
+  if (errors.length > 0) {
+    throw new ParseError(
+      ParseErrorCode.INDEX_WRITE_ERROR,
+      `Invalid index schema: ${errors.join('; ')}`,
+      { filePath: DEFAULT_INDEX_FILE, details: { validationErrors: errors } },
+    );
+  }
+  return payload;
+}
