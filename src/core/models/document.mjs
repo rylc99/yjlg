@@ -63,3 +63,18 @@ export function createDocument(input, filePath = input?.sourcePath ?? '') {
     sha256: String(input.sha256 ?? ''),
   };
 }
+
+export function createIndexPayload({ sourceDirectory, entries, errors, generatedAt = new Date().toISOString() }) {
+  const safeEntries = Array.isArray(entries) ? entries : [];
+  const safeErrors = Array.isArray(errors) ? errors : [];
+  return {
+    schemaVersion: INDEX_SCHEMA_VERSION,
+    generatedAt,
+    sourceDirectory,
+    totalFiles: safeEntries.length + safeErrors.length,
+    indexedCount: safeEntries.length,
+    errorCount: safeErrors.length,
+    entries: safeEntries,
+    errors: safeErrors,
+  };
+}
