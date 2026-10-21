@@ -25,3 +25,22 @@ export function normalizeSlug(input) {
   }
   return slug.slice(0, 120);
 }
+
+/**
+ * Allocates a unique slug within an index by appending `-2`, `-3`, ...
+ * when a previous document already claimed the base slug.
+ */
+export function allocateSlug(baseSlug, usedSlugs, filePath = '') {
+  if (!(usedSlugs instanceof Set)) {
+    throw new TypeError('allocateSlug expects a Set of used slugs');
+  }
+  const base = normalizeSlug(baseSlug);
+  let candidate = base;
+  let suffix = 2;
+  while (usedSlugs.has(candidate)) {
+    candidate = `${base.slice(0, 114)}-${suffix}`;
+    suffix += 1;
+  }
+  usedSlugs.add(candidate);
+  return candidate;
+}
