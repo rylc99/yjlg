@@ -78,3 +78,36 @@ export function createIndexPayload({ sourceDirectory, entries, errors, generated
     errors: safeErrors,
   };
 }
+
+export function validateIndexPayload(payload) {
+  if (!payload || typeof payload !== 'object') {
+    return ['Index payload must be an object'];
+  }
+  const errors = [];
+  if (payload.schemaVersion !== INDEX_SCHEMA_VERSION) {
+    errors.push(`Unsupported index schemaVersion: ${payload.schemaVersion}`);
+  }
+  if (!Array.isArray(payload.entries)) errors.push('Index entries must be an array');
+  if (!Array.isArray(payload.errors)) errors.push('Index errors must be an array');
+  if (typeof payload.sourceDirectory !== 'string' || payload.sourceDirectory.length === 0) {
+    errors.push('Index sourceDirectory must be a non-empty string');
+  }
+  if (Array.isArray(payload.entries) && Array.isArray(payload.errors)) {
+    if (payload.totalFiles !== payload.entries.length + payload.errors.length) {
+      errors.push('totalFiles does not match entries + errors');
+    }
+    if (payload.indexedCount !== payload.entries.length) errors.push('indexedCount mismatch');
+    if (payload.errorCount !== payload.errors.length) errors.push('errorCount mismatch');
+    const seenSlugs = new Set();
+    for (const entry of payload.entries) {
+      if (!entry || typeof entry.slug !== 'string' || entry.slug.length === 0) {
+        errors.push('Index entry is missing a slug');
+      } else if (seenSlugs.has(entry.slug)) {
+        errors.push(`Duplicate slug in index: ${entry.slug}`);
+      } else {
+        seenSlugs.add(entry.slug);
+      }
+    }
+  }
+  return errors;
+}
