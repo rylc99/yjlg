@@ -10,3 +10,10 @@ export const ParseErrorCode = Object.freeze({
   FILE_READ_ERROR: 'FILE_READ_ERROR',
   INDEX_WRITE_ERROR: 'INDEX_WRITE_ERROR',
 });
+
+export const PARSE_ERROR_CODES = Object.freeze(Object.values(ParseErrorCode));
+
+/**
+ * Error carrying machine-readable context that can be serialized into
+ * `content/index.json` without losing the failure location or reason.
+ */
