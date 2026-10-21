@@ -36,3 +36,40 @@ function parseScalar(raw, filePath, lineNumber) {
   if (/^-?\d+(\.\d+)?$/.test(value)) return Number(value);
   return value;
 }
+
+function splitInlineArray(input, filePath, lineNumber) {
+  const parts = [];
+  let current = '';
+  let quote = null;
+  for (let i = 0; i < input.length; i += 1) {
+    const char = input[i];
+    if (quote) {
+      if (char === quote) quote = null;
+      current += char;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+      current += char;
+    } else if (char === ',') {
+      parts.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  if (quote) {
+    throw new ParseError(
+      ParseErrorCode.FRONTMATTER_INVALID,
+      `Unterminated quote in inline frontmatter list on line ${lineNumber}`,
+      { filePath, line: lineNumber },
+    );
+  }
+  parts.push(current.trim());
+  if (parts.some((part) => part.length === 0)) {
+    throw new ParseError(
+      ParseErrorCode.FRONTMATTER_INVALID,
+      `Empty item in inline frontmatter list on line ${lineNumber}`,
+      { filePath, line: lineNumber },
+    );
+  }
+  return parts;
+}
