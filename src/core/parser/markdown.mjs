@@ -70,3 +70,85 @@ export function cleanHeading(raw) {
  * Extracts sections and headings while ignoring fenced code blocks and
  * HTML comment blocks. Titles and body lengths are computed on plain text.
  */
+export function extractSections(lines, baseLine = 1) {
+  const sections = [];
+  let current = null;
+  let fence = null;
+  let inHtmlComment = false;
+  let pendingSetext = false;
+
+  const flush = (endLine) => {
+    if (current) {
+      current.bodyText = current.bodyLines.join('\n').trim();
+      current.bodyLength = countTextCharacters(current.bodyText);
+      current.endLine = endLine;
+      sections.push(current);
+      current = null;
+    }
+  };
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    const lineNumber = baseLine + index;
+    const trimmed = line.trim();
+
+    if (fence) {
+      const close = new RegExp(`^ {0,3}${fence[0]}{${fence[1]},}\\s*$`);
+      if (close.test(line)) {
+        fence = null;
+      } else if (current) {
+        current.bodyLines.push('');
+      }
+      continue;
+    }
+    if (/^\s*<!--/.test(line) && !/-->\s*$/.test(line)) inHtmlComment = true;
+    if (inHtmlComment) {
+      if (/-->\s*$/.test(line)) inHtmlComment = false;
+      continue;
+    }
+
+    const fenceMatch = FENCE_PATTERN.exec(line);
+    if (fenceMatch) {
+      fence = [fenceMatch[1][0], fenceMatch[1].length];
+      continue;
+    }
+    if (trimmed.startsWith('<!--') && trimmed.endsWith('-->')) continue;
+
+    const headingMatch = HEADING_PATTERN.exec(line) || HTML_HEADING_PATTERN.exec(line);
+    if (headingMatch) {
+      flush(lineNumber - 1);
+      current = {
+        level: Number(headingMatch[1]),
+        title: cleanHeading(headingMatch[2]),
+        line: lineNumber,
+        bodyLines: [],
+      };
+      pendingSetext = false;
+      continue;
+    }
+
+    if (pendingSetext && SETEXT_PATTERN.test(line) && current) {
+      current.level = trimmed.startsWith('=') ? 1 : 2;
+      pendingSetext = false;
+      continue;
+    }
+    pendingSetext = false;
+
+    if (current) {
+      current.bodyLines.push(trimmed.length === 0 ? '' : stripInlineMarkdown(trimmed));
+    }
+  }
+  flush(baseLine + lines.length - 1);
+  return sections.map(({ level, title, line, bodyText, bodyLength, endLine }) => ({
+    level,
+    title,
+    line,
+    endLine,
+    bodyLength,
+    bodyText,
+  }));
+}
+
+export function countTextCharacters(text) {
+  return [...(text || '').replace(/\s+/g, '')].length;
+}
