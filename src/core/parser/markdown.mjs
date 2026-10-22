@@ -199,3 +199,57 @@ function deriveTitle(frontmatter, sections, lines, filename) {
  * Parses a single UTF-8 Markdown buffer into a structured document candidate.
  * Throws ParseError for encoding, frontmatter, empty body or missing title.
  */
+export function parseMarkdownBuffer(buffer, { sourcePath = '', filename = '', encoding: _encoding } = {}) {
+  const { text, bom, lineEndings } = decodeUtf8(buffer, sourcePath);
+  const lines = splitLines(text);
+  const frontmatterResult = parseFrontmatter(lines, sourcePath);
+  const contentLines = frontmatterResult ? frontmatterResult.lines : lines;
+  const baseLine = frontmatterResult ? frontmatterResult.bodyStartLine : 1;
+  const frontmatter = frontmatterResult ? frontmatterResult.frontmatter : {};
+
+  const allProse = lines.map((line) => stripInlineMarkdown(line)).join('\n');
+  const bodyLength = countTextCharacters(contentLines.map((line) => stripInlineMarkdown(line)).join('\n'));
+  if (bodyLength === 0) {
+    throw new ParseError(ParseErrorCode.EMPTY_BODY, 'Document body contains no text', { filePath: sourcePath });
+  }
+
+  const sections = extractSections(contentLines, baseLine);
+  const { title, line: titleLine, source: titleSource } = deriveTitle(frontmatter, sections, contentLines, filename);
+  const explicitTags = [
+    ...normalizeMetadataList(frontmatter.tags),
+    ...normalizeMetadataList(frontmatter.tag),
+    ...normalizeMetadataList(frontmatter.keywords),
+  ];
+  const tagClues = extractTagClues(allProse, explicitTags);
+
+  return {
+    sourcePath,
+    filename,
+    title,
+    titleLine,
+    titleSource,
+    slug: normalizeSlug(filename || title),
+    encoding: bom === 'UTF-8 with BOM' ? 'UTF-8 with BOM' : 'UTF-8',
+    bom,
+    lineEndings,
+    byteSize: buffer.length,
+    bodyLength,
+    sections,
+    tags: explicitTags,
+    tagClues,
+    frontmatter: Object.keys(frontmatter).length > 0 ? frontmatter : null,
+    sha256: createHash('sha256').update(buffer).digest('hex'),
+  };
+}
+
+/**
+ * Wraps per-file parsing in a Result-like object so callers can record
+ * structured failures without interrupting the overall index build.
+ */
+export function safeParseMarkdownBuffer(buffer, context) {
+  try {
+    return { ok: true, document: parseMarkdownBuffer(buffer, context), error: null };
+  } catch (error) {
+    return { ok: false, document: null, error: normalizeParseError(error, context?.sourcePath ?? '') };
+  }
+}
