@@ -166,3 +166,11 @@ export function parseFrontmatter(lines, filePath = '') {
     bodyStartLine: closingIndex + 2,
   };
 }
+
+export function normalizeMetadataList(value) {
+  if (Array.isArray(value)) return value.map((item) => String(item));
+  if (typeof value === 'string') {
+    return value.split(/[,，;；]/).map((item) => item.trim()).filter(Boolean);
+  }
+  return [];
+}
