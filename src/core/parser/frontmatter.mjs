@@ -73,3 +73,9 @@ function splitInlineArray(input, filePath, lineNumber) {
   }
   return parts;
 }
+
+/**
+ * Extracts and validates a strict YAML-subset frontmatter block.
+ * Returns `{ frontmatter, body, bodyStartLine }` or `null` if no block exists.
+ * Structured ParseError is thrown for malformed delimiters, keys or values.
+ */
