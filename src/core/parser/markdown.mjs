@@ -152,3 +152,50 @@ export function extractSections(lines, baseLine = 1) {
 export function countTextCharacters(text) {
   return [...(text || '').replace(/\s+/g, '')].length;
 }
+
+export function extractTagClues(text, explicitTags = []) {
+  const clues = new Set(explicitTags.filter((tag) => typeof tag === 'string' && tag.trim().length > 0));
+  for (const rule of CLUE_RULES) {
+    if (rule.pattern.test(text)) clues.add(rule.tag);
+  }
+  const tokens = text.match(TOKEN_PATTERN) || [];
+  const frequencies = new Map();
+  for (const token of tokens) {
+    const normalized = token.toLowerCase();
+    if (normalized.length < 2 || /^\d+$/.test(normalized)) continue;
+    frequencies.set(normalized, (frequencies.get(normalized) || 0) + 1);
+  }
+  const highFrequency = [...frequencies.entries()]
+    .filter(([, count]) => count >= 3)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hans-CN'))
+    .slice(0, 8)
+    .map(([token]) => token);
+  for (const token of highFrequency) clues.add(token);
+  return [...clues].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN'));
+}
+
+function deriveTitle(frontmatter, sections, lines, filename) {
+  const fmTitle = typeof frontmatter?.title === 'string' ? cleanHeading(frontmatter.title) : '';
+  if (fmTitle) return { title: fmTitle, line: 1, source: 'frontmatter' };
+
+  const heading = sections.find((section) => section.title.length > 0);
+  if (heading) return { title: heading.title, line: heading.line, source: 'heading' };
+
+  const firstParagraph = lines.find((line) => {
+    const text = cleanHeading(line);
+    return text.length > 0 && !/^(---|\.\.\.|<!--)/.test(text);
+  });
+  if (firstParagraph) {
+    const cleaned = cleanHeading(firstParagraph);
+    return { title: cleaned.slice(0, 120), line: 1, source: 'paragraph' };
+  }
+
+  throw new ParseError(ParseErrorCode.MISSING_TITLE, 'Document has no usable title', {
+    details: { filename },
+  });
+}
+
+/**
+ * Parses a single UTF-8 Markdown buffer into a structured document candidate.
+ * Throws ParseError for encoding, frontmatter, empty body or missing title.
+ */
