@@ -79,3 +79,90 @@ function splitInlineArray(input, filePath, lineNumber) {
  * Returns `{ frontmatter, body, bodyStartLine }` or `null` if no block exists.
  * Structured ParseError is thrown for malformed delimiters, keys or values.
  */
+export function parseFrontmatter(lines, filePath = '') {
+  if (lines.length === 0 || lines[0].trim() !== '---') return null;
+
+  let closingIndex = -1;
+  for (let i = 1; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (trimmed === '---' || trimmed === '...') {
+      closingIndex = i;
+      break;
+    }
+  }
+  if (closingIndex === -1) {
+    throw new ParseError(
+      ParseErrorCode.FRONTMATTER_INVALID,
+      'Frontmatter opening delimiter has no matching closing delimiter',
+      { filePath, line: 1 },
+    );
+  }
+
+  const frontmatter = {};
+  let currentKey = null;
+  for (let i = 1; i < closingIndex; i += 1) {
+    const raw = lines[i];
+    const lineNumber = i + 1;
+    if (raw.trim().length === 0 || raw.trim().startsWith('#')) continue;
+
+    const listMatch = LIST_ITEM_PATTERN.exec(raw);
+    if (listMatch) {
+      if (!currentKey) {
+        throw new ParseError(
+          ParseErrorCode.FRONTMATTER_INVALID,
+          `Frontmatter list item without a key on line ${lineNumber}`,
+          { filePath, line: lineNumber },
+        );
+      }
+      if (!Array.isArray(frontmatter[currentKey])) {
+        throw new ParseError(
+          ParseErrorCode.FRONTMATTER_INVALID,
+          `Frontmatter list item follows a scalar value on line ${lineNumber}`,
+          { filePath, line: lineNumber },
+        );
+      }
+      frontmatter[currentKey].push(parseScalar(listMatch[1], filePath, lineNumber));
+      continue;
+    }
+
+    if (/^\s/.test(raw)) {
+      throw new ParseError(
+        ParseErrorCode.FRONTMATTER_INVALID,
+        `Unsupported indented frontmatter syntax on line ${lineNumber}`,
+        { filePath, line: lineNumber },
+      );
+    }
+
+    const match = KEY_PATTERN.exec(raw);
+    if (!match) {
+      throw new ParseError(
+        ParseErrorCode.FRONTMATTER_INVALID,
+        `Malformed frontmatter line ${lineNumber}`,
+        { filePath, line: lineNumber },
+      );
+    }
+    const key = match[1];
+    if (Object.prototype.hasOwnProperty.call(frontmatter, key)) {
+      throw new ParseError(
+        ParseErrorCode.FRONTMATTER_INVALID,
+        `Duplicate frontmatter key "${key}" on line ${lineNumber}`,
+        { filePath, line: lineNumber },
+      );
+    }
+    const valueText = match[2];
+    if (valueText.trim().length === 0) {
+      frontmatter[key] = [];
+      currentKey = key;
+    } else {
+      const parsed = parseScalar(valueText, filePath, lineNumber);
+      frontmatter[key] = parsed;
+      currentKey = Array.isArray(parsed) ? key : null;
+    }
+  }
+
+  return {
+    frontmatter,
+    lines: lines.slice(closingIndex + 1),
+    bodyStartLine: closingIndex + 2,
+  };
+}
