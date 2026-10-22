@@ -33,3 +33,7 @@ export function runCli(argv = process.argv.slice(2), root = PROJECT_ROOT, io = {
     return 1;
   }
 }
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = runCli();
+}
