@@ -50,3 +50,23 @@ export function decodeUtf8(buffer, filePath = '') {
 export function splitLines(text) {
   return text.replace(/\r\n?/g, '\n').split('\n');
 }
+
+export function stripInlineMarkdown(line) {
+  return line
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[`*_~]/g, '');
+}
+
+/**
+ * Extracts a plain-text title candidate from a heading line or leading paragraph.
+ */
+export function cleanHeading(raw) {
+  return stripInlineMarkdown(raw).replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Extracts sections and headings while ignoring fenced code blocks and
+ * HTML comment blocks. Titles and body lengths are computed on plain text.
+ */
