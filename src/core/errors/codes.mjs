@@ -30,3 +30,13 @@ export const MigrationErrorCode = Object.freeze({
   MIGRATION_ERROR: 'MIGRATION_ERROR',
 });
 
+export const ErrorCode = Object.freeze({
+  ...ParseErrorCode,
+  ...ValidationErrorCode,
+  ...MigrationErrorCode,
+  USAGE_ERROR: 'USAGE_ERROR',
+  UNKNOWN_COMMAND: 'UNKNOWN_COMMAND',
+  INVALID_OPTION: 'INVALID_OPTION',
+});
+
+export const ALL_ERROR_CODES = Object.freeze(Object.values(ErrorCode));
