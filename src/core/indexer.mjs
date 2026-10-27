@@ -57,8 +57,12 @@ export function collectMarkdownPaths(root, config) {
 
 /**
  * Builds `content/index.json` from all Markdown files in the corpus.
- * Per-file failures (encoding, empty body, invalid frontmatter, missing title)
- * are collected in `errors` and never abort processing of remaining files.
+ *
+ * Validation is fail-closed: path safety, filename limits, illegal characters,
+ * duplicate slugs/titles, empty bodies and relative links are reported per file
+ * in `validationReport`. When `strictValidation` is enabled (the default) or
+ * `write !== false`, any validation failure prevents any file from being
+ * written — including source Markdown files and the index itself.
  */
 export function buildContentIndex(root = process.cwd(), options = {}) {
   const config = options.config || loadConfig(root);
