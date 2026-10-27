@@ -67,6 +67,7 @@ export function collectMarkdownPaths(root, config) {
 export function buildContentIndex(root = process.cwd(), options = {}) {
   const config = options.config || loadConfig(root);
   const indexPath = assertSafeRelativePath(options.indexFile || DEFAULT_INDEX_FILE, root);
+  const rules = loadValidationRules(root, options);
   const corpus = collectMarkdownPaths(root, config);
   const entries = [];
   const errors = [];
