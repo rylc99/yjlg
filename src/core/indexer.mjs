@@ -13,6 +13,15 @@ import {
   validateIndexPayload,
 } from './models/index.mjs';
 import { safeParseMarkdownBuffer } from './parser/index.mjs';
+import {
+  detectDuplicates,
+  loadValidationRules,
+  validateFileIdentity,
+  validateLinks,
+  validateTitle,
+  validateBody,
+  validateSlugFormat,
+} from './validation/index.mjs';
 
 export const DEFAULT_INDEX_FILE = 'content/index.json';
 
