@@ -3,6 +3,7 @@ import path from 'node:path';
 import { loadConfig, readMigrationMap, writeJsonAtomic } from '../migration.mjs';
 import { assertSafeRelativePath, projectRelative, toPosix } from '../paths.mjs';
 import {
+  ParseError,
   ParseErrorCode,
   allocateSlug,
   createDocument,
