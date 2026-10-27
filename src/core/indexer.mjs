@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, readMigrationMap, writeJsonAtomic } from '../migration.mjs';
-import { assertSafeRelativePath, projectRelative, rootLevelMarkdownFiles, toPosix } from '../paths.mjs';
+import { assertSafeRelativePath, projectRelative, toPosix } from '../paths.mjs';
 import {
   ParseErrorCode,
   allocateSlug,
