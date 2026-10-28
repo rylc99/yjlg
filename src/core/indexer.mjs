@@ -111,6 +111,17 @@ export function buildContentIndex(root = process.cwd(), options = {}) {
     try {
       const document = createDocument(result.document, file.relativePath);
       document.slug = allocateSlug(result.document.slug || file.filename, usedSlugs, file.relativePath);
+      addValidationIssues(file.relativePath, [
+        ...validateTitle(document.title, file.relativePath, rules),
+        ...validateBody(document.bodyLength, file.relativePath, rules),
+        ...validateSlugFormat(document.slug, file.relativePath, rules),
+        ...validateLinks(
+          buffer.toString('utf8').replace(/^\uFEFF/, ''),
+          file.relativePath,
+          rules,
+          { baseLine: result.document.frontmatter ? 1 : 1 },
+        ),
+      ]);
       entries.push(document);
     } catch (error) {
       errors.push(normalizeParseError(error, file.relativePath));
