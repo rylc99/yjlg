@@ -85,6 +85,8 @@ export function buildContentIndex(root = process.cwd(), options = {}) {
   };
 
   for (const file of corpus.files) {
+    addValidationIssues(file.relativePath, validateFileIdentity(file, root, rules));
+
     let buffer;
     try {
       buffer = fs.readFileSync(file.absolutePath);
