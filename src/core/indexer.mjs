@@ -72,6 +72,17 @@ export function buildContentIndex(root = process.cwd(), options = {}) {
   const entries = [];
   const errors = [];
   const usedSlugs = new Set();
+  const candidates = [];
+  const validationIssues = [];
+  const byFile = new Map();
+
+  const addValidationIssues = (filePath, issues) => {
+    if (!issues.length) return;
+    const key = filePath || '(unknown)';
+    if (!byFile.has(key)) byFile.set(key, []);
+    byFile.get(key).push(...issues);
+    validationIssues.push(...issues);
+  };
 
   for (const file of corpus.files) {
     let buffer;
