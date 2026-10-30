@@ -129,6 +129,22 @@ export function buildContentIndex(root = process.cwd(), options = {}) {
     }
   }
 
+  const duplicates = detectDuplicates(candidates);
+  for (const [filePath, issues] of duplicates.perFile) addValidationIssues(filePath, issues);
+
+  const counts = {};
+  for (const issue of validationIssues) {
+    counts[issue.code] = (counts[issue.code] || 0) + 1;
+  }
+  const validationReport = {
+    ok: validationIssues.length === 0,
+    rules,
+    errors: validationIssues,
+    byFile: Object.fromEntries([...byFile.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en'))),
+    counts,
+    totalFiles: corpus.files.length,
+  };
+
   const payload = createIndexPayload({
     sourceDirectory: corpus.relativeDirectory,
     entries,
