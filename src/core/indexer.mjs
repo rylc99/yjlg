@@ -151,6 +151,21 @@ export function buildContentIndex(root = process.cwd(), options = {}) {
     errors,
     generatedAt: options.generatedAt,
   });
+  payload.validation = {
+    ok: validationReport.ok,
+    errorCount: validationIssues.length,
+    counts,
+    byFile: validationReport.byFile,
+  };
+
+  const strict = options.strictValidation !== false;
+  if (!validationReport.ok && (strict || options.write !== false)) {
+    throw new ParseError(
+      ValidationErrorCode.VALIDATION_FAILED,
+      `Validation failed with ${validationIssues.length} issue(s) across ${Object.keys(validationReport.byFile).length} file(s); no files were written`,
+      { details: { counts, byFile: validationReport.byFile } },
+    );
+  }
 
   const validationErrors = validateIndexPayload(payload);
   if (validationErrors.length > 0) {
