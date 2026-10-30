@@ -21,3 +21,16 @@ export function validateTitle(title, filePath = '', rules = DEFAULT_VALIDATION_R
   }
   return [];
 }
+
+export function validateBody(bodyLength, filePath = '', rules = DEFAULT_VALIDATION_RULES) {
+  if (!Number.isInteger(bodyLength) || bodyLength < rules.minBodyLength) {
+    return [issue(
+      ParseErrorCode.EMPTY_BODY,
+      `Document body is empty (length ${bodyLength}; minimum ${rules.minBodyLength})`,
+      filePath,
+      { bodyLength, minBodyLength: rules.minBodyLength },
+    )];
+  }
+  return [];
+}
+
