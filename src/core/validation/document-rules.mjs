@@ -64,3 +64,49 @@ export function validateSlugFormat(slug, filePath = '', rules = DEFAULT_VALIDATI
  * Detects duplicate slug and normalized title across the corpus.
  * Returns a map of filePath -> issue array plus a flat list for reporting.
  */
+export function detectDuplicates(documents) {
+  const bySlug = new Map();
+  const byTitle = new Map();
+  const perFile = new Map();
+  const all = [];
+
+  const add = (filePath, error) => {
+    const key = filePath || '';
+    if (!perFile.has(key)) perFile.set(key, []);
+    perFile.get(key).push(error);
+    all.push(error);
+  };
+
+  for (const document of documents) {
+    const filePath = document?.sourcePath ?? document?.filePath ?? '';
+    const slug = typeof document?.slug === 'string' ? document.slug.trim().toLowerCase() : '';
+    const title = typeof document?.title === 'string' ? document.title.trim().replace(/\s+/g, ' ').toLowerCase() : '';
+    if (slug) {
+      const previous = bySlug.get(slug);
+      if (previous) {
+        add(filePath, issue(
+          ValidationErrorCode.DUPLICATE_SLUG,
+          `Duplicate slug "${document.slug}" (first seen in ${previous})`,
+          filePath,
+          { slug: document.slug, firstSeenIn: previous },
+        ));
+      } else {
+        bySlug.set(slug, filePath);
+      }
+    }
+    if (title) {
+      const previous = byTitle.get(title);
+      if (previous) {
+        add(filePath, issue(
+          ValidationErrorCode.DUPLICATE_TITLE,
+          `Duplicate title "${document.title.trim()}" (first seen in ${previous})`,
+          filePath,
+          { title: document.title.trim(), firstSeenIn: previous },
+        ));
+      } else {
+        byTitle.set(title, filePath);
+      }
+    }
+  }
+  return { perFile, errors: all };
+}
