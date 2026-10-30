@@ -1,4 +1,4 @@
-import { ParseError, ParseErrorCode } from '../models/errors.mjs';
+import { ParseError, ParseErrorCode } from '../errors/index.mjs';
 
 const KEY_PATTERN = /^([A-Za-z0-9_\-\p{L}]+)\s*:\s*(.*)$/u;
 const LIST_ITEM_PATTERN = /^\s{0,4}-\s+(.*)$/;
