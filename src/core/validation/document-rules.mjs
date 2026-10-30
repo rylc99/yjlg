@@ -34,3 +34,33 @@ export function validateBody(bodyLength, filePath = '', rules = DEFAULT_VALIDATI
   return [];
 }
 
+export function validateSlugFormat(slug, filePath = '', rules = DEFAULT_VALIDATION_RULES) {
+  const value = typeof slug === 'string' ? slug.trim() : '';
+  const errors = [];
+  if (value.length === 0) {
+    errors.push(issue(ValidationErrorCode.DUPLICATE_SLUG, 'Document has no usable slug', filePath));
+  } else {
+    if ([...value].length > rules.maxSlugLength) {
+      errors.push(issue(
+        ValidationErrorCode.UNSAFE_PATH,
+        `Slug is too long (${[...value].length} characters; limit ${rules.maxSlugLength})`,
+        filePath,
+        { slug: value, maxSlugLength: rules.maxSlugLength },
+      ));
+    }
+    if (value.startsWith('.') || value.includes('/') || value.includes('\\') || value.includes('..')) {
+      errors.push(issue(
+        ValidationErrorCode.UNSAFE_PATH,
+        `Slug contains unsafe path characters: ${value}`,
+        filePath,
+        { slug: value },
+      ));
+    }
+  }
+  return errors;
+}
+
+/**
+ * Detects duplicate slug and normalized title across the corpus.
+ * Returns a map of filePath -> issue array plus a flat list for reporting.
+ */
