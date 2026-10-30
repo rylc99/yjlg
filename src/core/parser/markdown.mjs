@@ -1,7 +1,7 @@
 import { TextDecoder } from 'node:util';
 import { createHash } from 'node:crypto';
 import { detectBom, detectLineEndings } from '../../encoding.mjs';
-import { normalizeParseError, ParseError, ParseErrorCode } from '../models/errors.mjs';
+import { normalizeParseError, ParseError, ParseErrorCode } from '../errors/index.mjs';
 import { normalizeSlug } from '../models/slug.mjs';
 import { parseFrontmatter, normalizeMetadataList } from './frontmatter.mjs';
 
