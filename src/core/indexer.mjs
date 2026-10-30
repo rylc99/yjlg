@@ -123,6 +123,7 @@ export function buildContentIndex(root = process.cwd(), options = {}) {
         ),
       ]);
       entries.push(document);
+      candidates.push(document);
     } catch (error) {
       errors.push(normalizeParseError(error, file.relativePath));
     }
