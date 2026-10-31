@@ -13,3 +13,16 @@ export class ParseError extends ContentError {
     this.name = 'ParseError';
   }
 }
+
+export function createParseError(code, message, context = {}) {
+  return new ParseError(code, message, context);
+}
+
+export function normalizeParseError(error, filePath) {
+  if (error instanceof ContentError) {
+    return error.toJSON();
+  }
+  return new ParseError(ParseErrorCode.FILE_READ_ERROR, error?.message || String(error), {
+    filePath,
+  }).toJSON();
+}
