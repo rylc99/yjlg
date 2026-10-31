@@ -32,3 +32,39 @@ function rulesError(message, details = {}) {
   });
 }
 
+export function normalizeValidationRules(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw rulesError('Validation rules must be a JSON object');
+  }
+  if (input.version !== 1) {
+    throw rulesError(`Unsupported validation rules version: ${input.version}`);
+  }
+  const rules = { ...DEFAULT_VALIDATION_RULES, ...input };
+
+  const positiveIntFields = ['maxFilenameLength', 'maxFilenameBytes', 'maxPathDepth', 'maxSlugLength', 'maxTitleLength', 'minBodyLength'];
+  for (const field of positiveIntFields) {
+    if (!Number.isInteger(rules[field]) || rules[field] < 1) {
+      throw rulesError(`${field} must be a positive integer`);
+    }
+  }
+  if (typeof rules.forbiddenFilenamePattern !== 'string') {
+    throw rulesError('forbiddenFilenamePattern must be a string');
+  }
+  try {
+    new RegExp(rules.forbiddenFilenamePattern, 'u');
+  } catch (error) {
+    throw rulesError(`Invalid forbiddenFilenamePattern: ${error.message}`);
+  }
+  for (const field of ['forbiddenPathSegments', 'reservedFilenames', 'allowedLinkProtocols']) {
+    if (!Array.isArray(rules[field]) || rules[field].some((item) => typeof item !== 'string')) {
+      throw rulesError(`${field} must be an array of strings`);
+    }
+  }
+  if (typeof rules.allowRelativeLinks !== 'boolean') {
+    throw rulesError('allowRelativeLinks must be a boolean');
+  }
+  if (typeof rules.ignoreCodeBlocksForLinks !== 'boolean') {
+    throw rulesError('ignoreCodeBlocksForLinks must be a boolean');
+  }
+  return rules;
+}
