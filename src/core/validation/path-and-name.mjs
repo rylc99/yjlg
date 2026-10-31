@@ -42,3 +42,50 @@ export function validatePathSafety(relativePath, root, rules = DEFAULT_VALIDATIO
   }
   return errors;
 }
+
+/**
+ * Validates filename length (characters and UTF-8 bytes), illegal characters,
+ * trailing dots/spaces and Windows reserved device names.
+ */
+export function validateFilename(filename, relativePath = filename, rules = DEFAULT_VALIDATION_RULES) {
+  const name = String(filename ?? '');
+  const errors = [];
+  const charLength = [...name].length;
+  const byteLength = Buffer.byteLength(name, 'utf8');
+
+  if (charLength > rules.maxFilenameLength || byteLength > rules.maxFilenameBytes) {
+    errors.push(issue(
+      ValidationErrorCode.FILENAME_TOO_LONG,
+      `Filename is too long (${charLength} characters, ${byteLength} bytes; limits ${rules.maxFilenameLength}/${rules.maxFilenameBytes})`,
+      relativePath,
+      { charLength, byteLength, maxFilenameLength: rules.maxFilenameLength, maxFilenameBytes: rules.maxFilenameBytes },
+    ));
+  }
+
+  const illegalPattern = new RegExp(rules.forbiddenFilenamePattern, 'u');
+  const illegalMatches = [...new Set([...name].filter((char) => illegalPattern.test(char)))];
+  if (illegalMatches.length > 0 || name.startsWith('.') || /[. ]$/.test(name)) {
+    const reasons = [];
+    if (illegalMatches.length > 0) reasons.push(`illegal characters: ${illegalMatches.map((c) => JSON.stringify(c)).join(', ')}`);
+    if (name.startsWith('.')) reasons.push('leading dot');
+    if (/[. ]$/.test(name)) reasons.push('trailing dot or space');
+    errors.push(issue(
+      ValidationErrorCode.ILLEGAL_CHARACTER,
+      `Filename contains ${reasons.join('; ')}`,
+      relativePath,
+      { characters: illegalMatches, reasons },
+    ));
+  }
+
+  const stem = path.posix.basename(name, path.posix.extname(name));
+  const reservedBase = stem.split('.')[0].toUpperCase();
+  if (rules.reservedFilenames.includes(reservedBase)) {
+    errors.push(issue(
+      ValidationErrorCode.RESERVED_FILENAME,
+      `Filename uses reserved device name: ${reservedBase}`,
+      relativePath,
+      { reservedName: reservedBase },
+    ));
+  }
+  return errors;
+}
