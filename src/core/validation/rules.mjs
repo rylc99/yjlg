@@ -24,3 +24,11 @@ export const DEFAULT_VALIDATION_RULES = Object.freeze({
   allowedLinkProtocols: ['http', 'https', 'mailto', 'data'],
   ignoreCodeBlocksForLinks: true,
 });
+
+function rulesError(message, details = {}) {
+  return new ParseError(ValidationErrorCode.VALIDATION_RULES_INVALID, message, {
+    filePath: DEFAULT_VALIDATION_RULES_PATH,
+    details,
+  });
+}
+
