@@ -53,3 +53,9 @@ export function validateFile(file, root, rules = DEFAULT_VALIDATION_RULES, optio
   }
   return errors;
 }
+
+/**
+ * Validates the entire corpus: paths, filenames, titles, bodies, slugs,
+ * relative links and cross-file duplicates. Returns `{ ok, rules, errors,
+ * byFile, counts }` and never writes to disk.
+ */
