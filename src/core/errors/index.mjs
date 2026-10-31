@@ -26,3 +26,18 @@ export function normalizeParseError(error, filePath) {
     filePath,
   }).toJSON();
 }
+
+export {
+  ContentError,
+  normalizeContentError,
+  ErrorCode,
+  ALL_ERROR_CODES,
+  MigrationErrorCode,
+  ParseErrorCode,
+  ValidationErrorCode,
+  EXIT_CODES,
+  USAGE_ERROR_CODES,
+  exitCodeForError,
+};
+
+export const PARSE_ERROR_CODES = Object.freeze(Object.values(ParseErrorCode));
