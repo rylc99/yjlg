@@ -89,3 +89,12 @@ export function validateFilename(filename, relativePath = filename, rules = DEFA
   }
   return errors;
 }
+
+export function validateFileIdentity(file, root, rules = DEFAULT_VALIDATION_RULES) {
+  const relativePath = file?.relativePath ?? file?.sourcePath ?? '';
+  const filename = file?.filename ?? path.posix.basename(toPosix(relativePath));
+  return [
+    ...validatePathSafety(relativePath, root, rules),
+    ...validateFilename(filename, relativePath, rules),
+  ];
+}
