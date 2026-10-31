@@ -68,3 +68,24 @@ export function normalizeValidationRules(input) {
   }
   return rules;
 }
+
+export function loadValidationRules(root = process.cwd(), options = {}) {
+  if (options.rules) return normalizeValidationRules(options.rules);
+  const relativePath = options.rulesPath || DEFAULT_VALIDATION_RULES_PATH;
+  const absolutePath = assertSafeRelativePath(
+    relativePath,
+    root,
+    { allowRoot: false },
+  );
+  if (!fs.existsSync(absolutePath)) {
+    if (options.optional === true) return normalizeValidationRules(DEFAULT_VALIDATION_RULES);
+    throw rulesError(`Validation rules file not found: ${relativePath}`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(absolutePath, 'utf8'));
+  } catch (error) {
+    throw rulesError(`Invalid validation rules JSON: ${error.message}`);
+  }
+  return normalizeValidationRules(parsed);
+}
