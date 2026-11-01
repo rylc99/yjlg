@@ -54,3 +54,44 @@ export function normalizePipelineError(error, stage = 'pipeline') {
     { stage },
   );
 }
+
+/**
+ * Validates a hex SHA-256 digest and compares it with the actual bytes.
+ * Fails closed on missing files, malformed digests or unsupported algorithms.
+ */
+export function assertFileChecksum(filePath, expected, options = {}) {
+  const { stage = 'apply', fsModule = fs } = options;
+  const io = fsModule;
+  if (typeof expected !== 'string' || !/^[a-f0-9]{64}$/i.test(expected)) {
+    throw new PipelineError(
+      MigrationErrorCode.CHECKSUM_MISMATCH,
+      `Invalid SHA-256 digest for ${filePath}`,
+      { stage, filePath },
+    );
+  }
+  if (!io.existsSync(filePath)) {
+    throw new PipelineError(
+      MigrationErrorCode.CHECKSUM_MISMATCH,
+      `Missing file for checksum verification: ${filePath}`,
+      { stage, filePath },
+    );
+  }
+  let buffer;
+  try {
+    buffer = io.readFileSync(filePath);
+  } catch (error) {
+    throw new PipelineError(
+      MigrationErrorCode.CHECKSUM_MISMATCH,
+      `Cannot read file for checksum verification: ${filePath} (${error.message})`,
+      { stage, filePath },
+    );
+  }
+  if (!verifyChecksum(buffer, expected)) {
+    throw new PipelineError(
+      MigrationErrorCode.CHECKSUM_MISMATCH,
+      `SHA-256 mismatch for ${filePath}: expected ${expected.toLowerCase()}, got ${sha256Hex(buffer)}`,
+      { stage, filePath, details: { expected: expected.toLowerCase(), actual: sha256Hex(buffer) } },
+    );
+  }
+  return buffer;
+}
