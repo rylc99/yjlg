@@ -59,3 +59,46 @@ export function validateFile(file, root, rules = DEFAULT_VALIDATION_RULES, optio
  * relative links and cross-file duplicates. Returns `{ ok, rules, errors,
  * byFile, counts }` and never writes to disk.
  */
+export function validateCorpus(files, root, options = {}) {
+  const rules = loadValidationRules(root, options);
+  const byFile = new Map();
+  const errors = [];
+
+  const add = (filePath, issue) => {
+    const key = filePath || '(unknown)';
+    if (!byFile.has(key)) byFile.set(key, []);
+    byFile.get(key).push(issue);
+    errors.push(issue);
+  };
+
+  for (const file of files) {
+    const relativePath = file?.relativePath ?? file?.sourcePath ?? '';
+    let result;
+    try {
+      result = validateFile(file, root, rules, options);
+    } catch (error) {
+      result = [normalizeParseError(error, relativePath)];
+    }
+    for (const issue of result) add(relativePath, issue);
+  }
+
+  const duplicateResult = detectDuplicates(
+    (Array.isArray(files) ? files : []).map((file) => file?.document).filter(Boolean),
+  );
+  for (const [filePath, issues] of duplicateResult.perFile) {
+    for (const issue of issues) add(filePath, issue);
+  }
+
+  const counts = {};
+  for (const issue of errors) {
+    counts[issue.code] = (counts[issue.code] || 0) + 1;
+  }
+  return {
+    ok: errors.length === 0,
+    rules,
+    errors,
+    byFile: Object.fromEntries([...byFile.entries()].sort((a, b) => a[0].localeCompare(b[0], 'en'))),
+    counts,
+    totalFiles: Array.isArray(files) ? files.length : 0,
+  };
+}
