@@ -42,3 +42,15 @@ export class PipelineError extends Error {
     };
   }
 }
+
+export function normalizePipelineError(error, stage = 'pipeline') {
+  if (error instanceof PipelineError) return error;
+  if (error && typeof error === 'object' && typeof error.code === 'string' && typeof error.message === 'string') {
+    return new PipelineError(error.code, error.message, { stage, filePath: error.filePath ?? null, details: error.details });
+  }
+  return new PipelineError(
+    MigrationErrorCode.MIGRATION_ERROR,
+    error?.message || String(error),
+    { stage },
+  );
+}
