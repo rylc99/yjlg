@@ -102,3 +102,32 @@ export function validateCorpus(files, root, options = {}) {
     totalFiles: Array.isArray(files) ? files.length : 0,
   };
 }
+
+/**
+ * Formats a per-file issue list for CLI output without truncating any failure.
+ */
+export function formatValidationReport(report) {
+  const lines = [];
+  lines.push(`Validation ${report.ok ? 'passed' : 'failed'}: ${report.totalFiles} file(s), ${report.errors.length} issue(s)`);
+  for (const [filePath, issues] of Object.entries(report.byFile)) {
+    lines.push(`  ${filePath}`);
+    for (const issue of issues) {
+      const location = issue.line ? `:${issue.line}` : '';
+      lines.push(`    - [${issue.code}]${location} ${issue.message}`);
+    }
+  }
+  return lines.join('\n');
+}
+
+export function assertNoValidationErrors(report) {
+  if (!report.ok) {
+    throw new ParseError(
+      ValidationErrorCode.VALIDATION_FAILED,
+      `Validation failed with ${report.errors.length} issue(s)`,
+      { details: { counts: report.counts, byFile: report.byFile } },
+    );
+  }
+  return report;
+}
+
+export { ParseError, ParseErrorCode, ValidationErrorCode, assertSafeRelativePath, toPosix };
