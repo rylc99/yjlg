@@ -134,3 +134,27 @@ export function formatChangePlan(plan) {
   }
   return lines.join('\n');
 }
+
+/**
+ * Converts a change plan into the migration map payload written by apply.
+ */
+export function planToMigrationMap(plan, hashAlgorithm = 'sha256') {
+  return {
+    schemaVersion: 1,
+    generatedAt: plan.generatedAt,
+    hashAlgorithm,
+    totalFiles: plan.operations.length,
+    entries: plan.operations.map((op) => ({
+      sourcePath: op.sourcePath,
+      targetPath: op.targetPath,
+      originalFilename: toPosix(op.sourcePath).split('/').pop(),
+      sha256: op.sha256,
+      byteSize: op.byteSize,
+      metadataUpdates: op.metadataUpdates,
+    })),
+  };
+}
+
+export function resolveTargetAbsolute(root, relativePath) {
+  return path.resolve(assertSafeRelativePath(relativePath, root));
+}
