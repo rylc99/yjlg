@@ -38,3 +38,11 @@ export function readRollbackManifest(root, options = {}) {
   }
   return { manifest: parsed, manifestPath, manifestRelative };
 }
+
+/**
+ * Stage 4: verify and reverse an applied migration using the rollback manifest.
+ *
+ * Fails closed unless every target file matches its recorded SHA-256 and no
+ * unexpected Markdown file remains in the articles directory. Restores each
+ * source, checks its digest, then removes target files and the migration map.
+ */
