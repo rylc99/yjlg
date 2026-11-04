@@ -38,3 +38,75 @@ export function buildMetadataUpdates(entry, document = {}) {
  * Dry-run planning is strictly read-only: it validates source SHA-256 and
  * target conflicts but never creates directories or writes files.
  */
+export function buildChangePlan(root, options = {}) {
+  const stage = 'plan';
+  const discovery = options.discovery;
+  if (!discovery || !Array.isArray(discovery.files)) {
+    throw new PipelineError(MigrationErrorCode.MIGRATION_ERROR, 'Change plan requires discovery results', { stage });
+  }
+  const config = options.config || {};
+  const conflictPolicy = config.conflictPolicy || 'error';
+  const documents = options.documents instanceof Map ? options.documents : new Map();
+  const seenTargets = new Set();
+  const operations = [];
+
+  for (const entry of discovery.files) {
+    const sourceAbsolute = assertSafeRelativePath(entry.sourcePath, root);
+    const targetAbsolute = assertSafeRelativePath(entry.targetPath, root);
+    const sourceHash = assertFileChecksum(sourceAbsolute, entry.sha256, { stage, fsModule: options.fsModule });
+
+    if (seenTargets.has(entry.targetPath)) {
+      throw new PipelineError(
+        MigrationErrorCode.TARGET_COLLISION,
+        `Duplicate target path: ${entry.targetPath}`,
+        { stage, filePath: entry.targetPath },
+      );
+    }
+    seenTargets.add(entry.targetPath);
+
+    let targetExists = false;
+    let targetSha256 = null;
+    let targetIdentical = false;
+    if (options.fsModule && typeof options.fsModule.existsSync === 'function') {
+      targetExists = options.fsModule.existsSync(targetAbsolute);
+      if (targetExists) targetSha256 = sha256Hex(options.fsModule.readFileSync(targetAbsolute));
+    } else {
+      targetExists = fs.existsSync(targetAbsolute);
+      if (targetExists) targetSha256 = sha256Hex(fs.readFileSync(targetAbsolute));
+    }
+    targetIdentical = targetExists && targetSha256 === entry.sha256;
+
+    if (targetExists && !targetIdentical && conflictPolicy === 'error') {
+      throw new PipelineError(
+        MigrationErrorCode.TARGET_CONFLICT,
+        `Target already exists with different content: ${entry.targetPath}`,
+        { stage, filePath: entry.targetPath, details: { expected: entry.sha256, actual: targetSha256 } },
+      );
+    }
+
+    const document = typeof documents.get === 'function' ? documents.get(entry.sourcePath) : undefined;
+    operations.push({
+      kind: 'rename',
+      status: 'pending',
+      sourcePath: entry.sourcePath,
+      targetPath: entry.targetPath,
+      sha256: sourceHash ? sha256Hex(sourceHash) : entry.sha256,
+      byteSize: entry.byteSize,
+      sourceExists: true,
+      targetExists,
+      targetSha256,
+      targetIdentical,
+      metadataUpdates: buildMetadataUpdates(entry, document || {}),
+    });
+  }
+
+  return {
+    stage,
+    mode: options.mode || 'dry-run',
+    generatedAt: options.generatedAt || new Date().toISOString(),
+    hashAlgorithm: 'sha256',
+    conflictPolicy,
+    totalOperations: operations.length,
+    operations,
+  };
+}
