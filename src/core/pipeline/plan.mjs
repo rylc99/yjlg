@@ -31,3 +31,10 @@ export function buildMetadataUpdates(entry, document = {}) {
   }
   return updates;
 }
+
+/**
+ * Stage 2: turn discovery results into a rename + metadata update plan.
+ *
+ * Dry-run planning is strictly read-only: it validates source SHA-256 and
+ * target conflicts but never creates directories or writes files.
+ */
