@@ -110,3 +110,27 @@ export function buildChangePlan(root, options = {}) {
     operations,
   };
 }
+
+/**
+ * Formats a change plan as a human-readable dry-run manifest covering both
+ * renames and metadata updates. Used by the CLI default path.
+ */
+export function formatChangePlan(plan) {
+  const lines = [
+    `Dry-run migration plan (${plan.totalOperations} operation(s), no files written)`,
+    `Hash algorithm: ${plan.hashAlgorithm}`,
+    `Conflict policy: ${plan.conflictPolicy}`,
+  ];
+  for (const op of plan.operations) {
+    lines.push(`  RENAME ${op.sourcePath} -> ${op.targetPath} [sha256:${op.sha256}]`);
+    if (op.targetExists) {
+      lines.push(op.targetIdentical
+        ? '    target already exists with identical content'
+        : `    target exists with different content (policy: ${plan.conflictPolicy})`);
+    }
+    for (const update of op.metadataUpdates) {
+      lines.push(`    META ${update.field}: ${JSON.stringify(update.from)} -> ${JSON.stringify(update.to)}`);
+    }
+  }
+  return lines.join('\n');
+}
