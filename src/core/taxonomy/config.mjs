@@ -203,3 +203,22 @@ export function loadTaxonomy(root = process.cwd(), options = {}) {
   }
   return normalizeTaxonomy(parsed);
 }
+
+export function serializeTaxonomy(taxonomy) {
+  return {
+    version: taxonomy.version,
+    defaultCategory: taxonomy.defaultCategory,
+    fallbackCategory: taxonomy.fallbackCategory,
+    minScore: taxonomy.minScore,
+    normalize: {
+      ...taxonomy.normalize,
+      aliases: taxonomy.normalize.aliases,
+    },
+    categories: taxonomy.categories.map(({ titlePattern, titlePatternSource, ...category }) => ({
+      ...category,
+      titlePattern: titlePatternSource,
+    })),
+    dedupe: taxonomy.dedupe,
+    qualityGates: taxonomy.qualityGates,
+  };
+}
