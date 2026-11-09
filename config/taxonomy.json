@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "defaultCategory": "uncategorized",
+  "fallbackCategory": "review",
+  "minScore": 1,
+  "normalize": {
+    "lowercase": true,
+    "trim": true,
+    "collapseWhitespace": true,
+    "stripPrefixes": ["#", "tag:"],
+    "aliases": {
+      "快3": "快3",
+      "幸运快3": "快3",
+      "一分快3": "快3",
+      "1分快3": "快3",
+      "三分快3": "快3",
+      "大小单双": "大小单双",
+      "大小双单": "大小单双",
+      "单双大小": "大小单双",
+      "双单大小": "大小单双",
+      "计划": "计划",
+      "走势": "计划",
+      "预测": "计划",
+      "技巧": "计划",
+      "口诀": "计划",
+      "公式": "计划",
+      "导师": "导师",
+      "带赚": "导师",
+      "带单": "导师",
+      "包赔": "导师",
+      "回本": "导师",
+      "平台": "平台",
+      "官网": "平台",
+      "开户": "平台",
+      "注册": "平台",
+      "聊天室": "平台",
+      "抖音电商": "抖音电商",
+      "抖音": "抖音电商",
+      "电商": "抖音电商",
+      "简报": "资讯",
+      "速报": "资讯",
+      "要闻": "资讯",
+      "播报": "资讯",
+      "资讯": "资讯",
+      "盘点": "资讯",
+      "榜单": "资讯",
+      "攻略": "资讯",
+      "指南": "资讯",
+      "betting": "gambling",
+      "lottery": "gambling",
+      "finance": "finance",
+      "财经": "finance"
+    }
+  },
+  "categories": [
+    {
+      "id": "strategy",
+      "label": "玩法与技巧",
+      "description": "大小单双、走势、倍投、公式与口诀类内容",
+      "keywords": ["大小单双", "大小双单", "单双", "和值", "倍投", "技巧", "口诀", "公式", "走势", "规律", "计划"],
+      "tagHints": ["大小单双", "计划"],
+      "titlePattern": "技巧|口诀|公式|走势|规律|倍投|大小单双|大小双单|和值|玩法"
+    },
+    {
+      "id": "mentor",
+      "label": "导师与带赚",
+      "description": "导师带单、包赔、回本与一对一服务类内容",
+      "keywords": ["导师", "老师", "带赚", "带单", "包赔", "包赚", "回本", "上岸", "一对一", "单带", "精准计划"],
+      "tagHints": ["导师"],
+      "titlePattern": "导师|老师|带赚|带单|包赔|包赚|回本|上岸|一对一"
+    },
+    {
+      "id": "platform",
+      "label": "平台与入口",
+      "description": "官网、开户、注册、APP 与聊天室入口类内容",
+      "keywords": ["平台", "官网", "开户", "注册", "app", "下载", "邀请码", "聊天室", "首页", "充值", "存款"],
+      "tagHints": ["平台"],
+      "titlePattern": "平台|官网|开户|注册|app|下载|邀请码|聊天室|入口|首页"
+    },
+    {
+      "id": "news",
+      "label": "资讯与盘点",
+      "description": "简报、速报、盘点、榜单与年度汇总类内容",
+      "keywords": ["简报", "速报", "要闻", "播报", "盘点", "榜单", "汇总", "观察", "解读", "焦点", "通报", "公示"],
+      "tagHints": ["资讯"],
+      "titlePattern": "简报|速报|要闻|播报|盘点|榜单|汇总|观察|焦点|通报|公示|解读"
+    },
+    {
+      "id": "ecommerce",
+      "label": "抖音电商",
+      "description": "以抖音电商为语境的跨平台内容",
+      "keywords": ["抖音电商", "抖音", "电商"],
+      "tagHints": ["抖音电商"],
+      "titlePattern": "抖音电商|抖音|电商"
+    },
+    {
+      "id": "gambling",
+      "label": "博彩推广",
+      "description": "含推广与博彩线索的高风险内容",
+      "keywords": ["彩票", "博彩", "投注", "赔率", "存款送礼", "首存", "返利", "返佣"],
+      "tagHints": [],
+      "titlePattern": "彩票|博彩|投注|赔率"
+    }
+  ],
+  "dedupe": {
+    "threshold": 0.86,
+    "exactThreshold": 1,
+    "minTitleLength": 4,
+    "maxPairs": 500,
+    "removeStopwords": true,
+    "stopwords": ["的", "了", "与", "和", "及", "在", "是", "为", "最", "最稳", "稳定", "精准", "官方", "2025", "2026", "推荐", "精选", "攻略", "指南", "方法", "平台", "计划", "快3", "一分快3", "1分快3", "幸运快3"],
+    "ignorePunctuation": true
+  },
+  "qualityGates": {
+    "maxDuplicateCandidates": 500,
+    "maxPendingItems": 500,
+    "requireCategories": true,
+    "failOnBrokenLinks": false
+  }
+}
