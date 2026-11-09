@@ -68,3 +68,121 @@ function stringMap(value, field) {
  * Validates and normalizes a taxonomy config object. Fails closed on bad
  * versions, malformed categories, invalid thresholds or duplicate category ids.
  */
+export function normalizeTaxonomy(input) {
+  if (!isPlainObject(input)) throw taxonomyError('Taxonomy config must be a JSON object');
+  if (input.version !== 1) throw taxonomyError(`Unsupported taxonomy version: ${input.version}`);
+
+  const merged = {
+    ...DEFAULT_TAXONOMY,
+    ...input,
+    normalize: { ...DEFAULT_TAXONOMY.normalize, ...(isPlainObject(input.normalize) ? input.normalize : {}) },
+    dedupe: { ...DEFAULT_TAXONOMY.dedupe, ...(isPlainObject(input.dedupe) ? input.dedupe : {}) },
+    qualityGates: { ...DEFAULT_TAXONOMY.qualityGates, ...(isPlainObject(input.qualityGates) ? input.qualityGates : {}) },
+  };
+
+  for (const field of ['defaultCategory', 'fallbackCategory']) {
+    if (typeof merged[field] !== 'string' || merged[field].trim().length === 0) {
+      throw taxonomyError(`${field} must be a non-empty string`);
+    }
+  }
+  if (!Number.isInteger(merged.minScore) || merged.minScore < 1) {
+    throw taxonomyError('minScore must be a positive integer');
+  }
+  if (!Array.isArray(merged.categories)) throw taxonomyError('categories must be an array');
+
+  const seen = new Set();
+  const categories = merged.categories.map((category, index) => {
+    if (!isPlainObject(category)) throw taxonomyError(`categories[${index}] must be an object`);
+    if (typeof category.id !== 'string' || category.id.trim().length === 0) {
+      throw taxonomyError(`categories[${index}].id must be a non-empty string`);
+    }
+    const id = category.id.trim();
+    if (seen.has(id)) throw taxonomyError(`Duplicate category id: ${id}`);
+    seen.add(id);
+    if (typeof category.label !== 'string' || category.label.trim().length === 0) {
+      throw taxonomyError(`categories[${index}].label must be a non-empty string`);
+    }
+    const keywords = stringSet(Array.isArray(category.keywords) ? category.keywords : [], `categories[${index}].keywords`);
+    const tagHints = stringSet(Array.isArray(category.tagHints) ? category.tagHints : [], `categories[${index}].tagHints`);
+    let titlePattern = null;
+    if (category.titlePattern !== undefined && category.titlePattern !== null && category.titlePattern !== '') {
+      if (typeof category.titlePattern !== 'string') {
+        throw taxonomyError(`categories[${index}].titlePattern must be a string`);
+      }
+      try {
+        titlePattern = new RegExp(category.titlePattern, 'iu');
+      } catch (error) {
+        throw taxonomyError(`Invalid categories[${index}].titlePattern: ${error.message}`);
+      }
+    }
+    return {
+      id,
+      label: category.label.trim(),
+      description: typeof category.description === 'string' ? category.description.trim() : '',
+      keywords,
+      tagHints,
+      titlePattern,
+      titlePatternSource: typeof category.titlePattern === 'string' ? category.titlePattern : null,
+    };
+  });
+
+  const normalize = {
+    lowercase: merged.normalize.lowercase !== false,
+    trim: merged.normalize.trim !== false,
+    collapseWhitespace: merged.normalize.collapseWhitespace !== false,
+    stripPrefixes: stringSet(
+      Array.isArray(merged.normalize.stripPrefixes) ? merged.normalize.stripPrefixes : [],
+      'normalize.stripPrefixes',
+    ),
+    aliases: stringMap(merged.normalize.aliases || {}, 'normalize.aliases'),
+  };
+
+  const dedupe = {
+    threshold: merged.dedupe.threshold,
+    exactThreshold: merged.dedupe.exactThreshold,
+    minTitleLength: merged.dedupe.minTitleLength,
+    maxPairs: merged.dedupe.maxPairs,
+    removeStopwords: merged.dedupe.removeStopwords !== false,
+    ignorePunctuation: merged.dedupe.ignorePunctuation !== false,
+    stopwords: stringSet(
+      Array.isArray(merged.dedupe.stopwords) ? merged.dedupe.stopwords : [],
+      'dedupe.stopwords',
+    ),
+  };
+  for (const field of ['threshold', 'exactThreshold']) {
+    if (typeof dedupe[field] !== 'number' || !Number.isFinite(dedupe[field]) || dedupe[field] <= 0 || dedupe[field] > 1) {
+      throw taxonomyError(`dedupe.${field} must be a number in (0, 1]`);
+    }
+  }
+  if (dedupe.threshold > dedupe.exactThreshold) {
+    throw taxonomyError('dedupe.threshold cannot exceed dedupe.exactThreshold');
+  }
+  for (const field of ['minTitleLength', 'maxPairs']) {
+    if (!Number.isInteger(dedupe[field]) || dedupe[field] < 1) {
+      throw taxonomyError(`dedupe.${field} must be a positive integer`);
+    }
+  }
+
+  const gates = {
+    maxDuplicateCandidates: merged.qualityGates.maxDuplicateCandidates,
+    maxPendingItems: merged.qualityGates.maxPendingItems,
+    requireCategories: merged.qualityGates.requireCategories !== false,
+    failOnBrokenLinks: merged.qualityGates.failOnBrokenLinks === true,
+  };
+  for (const field of ['maxDuplicateCandidates', 'maxPendingItems']) {
+    if (!Number.isInteger(gates[field]) || gates[field] < 0) {
+      throw taxonomyError(`qualityGates.${field} must be a non-negative integer`);
+    }
+  }
+
+  return {
+    version: 1,
+    defaultCategory: merged.defaultCategory.trim(),
+    fallbackCategory: merged.fallbackCategory.trim(),
+    minScore: merged.minScore,
+    normalize,
+    categories,
+    dedupe,
+    qualityGates: gates,
+  };
+}
