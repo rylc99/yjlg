@@ -186,3 +186,20 @@ export function normalizeTaxonomy(input) {
     qualityGates: gates,
   };
 }
+
+export function loadTaxonomy(root = process.cwd(), options = {}) {
+  if (options.taxonomy) return normalizeTaxonomy(options.taxonomy);
+  const relativePath = options.taxonomyPath || DEFAULT_TAXONOMY_PATH;
+  const absolutePath = assertSafeRelativePath(relativePath, root);
+  if (!fs.existsSync(absolutePath)) {
+    if (options.optional === true) return normalizeTaxonomy(DEFAULT_TAXONOMY);
+    throw taxonomyError(`Taxonomy config file not found: ${relativePath}`, { path: relativePath });
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(absolutePath, 'utf8'));
+  } catch (error) {
+    throw taxonomyError(`Invalid taxonomy JSON: ${error.message}`, { path: relativePath });
+  }
+  return normalizeTaxonomy(parsed);
+}
