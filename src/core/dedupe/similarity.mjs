@@ -72,3 +72,17 @@ export function titleSimilarity(left, right, options = {}) {
   const bigramScore = multisetDice(a.bigrams, b.bigrams);
   return Number((0.4 * tokenScore + 0.6 * bigramScore).toFixed(6));
 }
+
+/**
+ * Computes Jaccard similarity over normalized token sets for a quick
+ * containment check used when comparing body signatures.
+ */
+export function tokenJaccard(left, right) {
+  const a = new Set(left);
+  const b = new Set(right);
+  if (a.size === 0 && b.size === 0) return 1;
+  if (a.size === 0 || b.size === 0) return 0;
+  let intersection = 0;
+  for (const item of a) if (b.has(item)) intersection += 1;
+  return intersection / (a.size + b.size - intersection);
+}
