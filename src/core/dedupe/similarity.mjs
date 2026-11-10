@@ -53,3 +53,22 @@ function multisetDice(left, right) {
   }
   return (2 * overlap) / (left.length + right.length);
 }
+
+/**
+ * Computes a deterministic similarity score in [0, 1] between two titles.
+ * Blends character/token Dice overlap with bigram Dice overlap so that
+ * reordered or lightly edited Chinese titles score high while unrelated
+ * titles stay low.
+ */
+export function titleSimilarity(left, right, options = {}) {
+  const a = normalizeTitle(left, options);
+  const b = normalizeTitle(right, options);
+  if (a.cleaned.length === 0 || b.cleaned.length === 0) return 0;
+  if (a.cleaned === b.cleaned) return 1;
+  if (a.bigrams.length === 0 || b.bigrams.length === 0) {
+    return multisetDice(a.tokens, b.tokens);
+  }
+  const tokenScore = multisetDice(a.tokens, b.tokens);
+  const bigramScore = multisetDice(a.bigrams, b.bigrams);
+  return Number((0.4 * tokenScore + 0.6 * bigramScore).toFixed(6));
+}
