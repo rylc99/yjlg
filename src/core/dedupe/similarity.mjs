@@ -37,3 +37,19 @@ export function normalizeTitle(title, options = {}) {
   for (let i = 0; i < tokens.length - 1; i += 1) bigrams.push(`${tokens[i]}\u0000${tokens[i + 1]}`);
   return { cleaned, tokens, bigrams };
 }
+
+function multisetDice(left, right) {
+  if (left.length === 0 && right.length === 0) return 1;
+  if (left.length === 0 || right.length === 0) return 0;
+  const counts = new Map();
+  for (const item of left) counts.set(item, (counts.get(item) || 0) + 1);
+  let overlap = 0;
+  for (const item of right) {
+    const remaining = counts.get(item) || 0;
+    if (remaining > 0) {
+      overlap += 1;
+      counts.set(item, remaining - 1);
+    }
+  }
+  return (2 * overlap) / (left.length + right.length);
+}
