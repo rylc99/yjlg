@@ -22,6 +22,23 @@ export const ValidationErrorCode = Object.freeze({
   VALIDATION_FAILED: 'VALIDATION_FAILED',
 });
 
+export const TaxonomyErrorCode = Object.freeze({
+  TAXONOMY_INVALID: 'TAXONOMY_INVALID',
+  CATEGORY_UNKNOWN: 'CATEGORY_UNKNOWN',
+  TAG_INVALID: 'TAG_INVALID',
+});
+
+export const DedupeErrorCode = Object.freeze({
+  DUPLICATE_CANDIDATE: 'DUPLICATE_CANDIDATE',
+  DUPLICATE_EXACT: 'DUPLICATE_EXACT',
+});
+
+export const ReportErrorCode = Object.freeze({
+  REPORT_INVALID: 'REPORT_INVALID',
+  REPORT_WRITE_ERROR: 'REPORT_WRITE_ERROR',
+  QUALITY_GATE_FAILED: 'QUALITY_GATE_FAILED',
+});
+
 export const MigrationErrorCode = Object.freeze({
   CONFIG_MISSING: 'CONFIG_MISSING',
   CONFIG_INVALID: 'CONFIG_INVALID',
