@@ -56,6 +56,9 @@ export const MigrationErrorCode = Object.freeze({
 export const ErrorCode = Object.freeze({
   ...ParseErrorCode,
   ...ValidationErrorCode,
+  ...TaxonomyErrorCode,
+  ...DedupeErrorCode,
+  ...ReportErrorCode,
   ...MigrationErrorCode,
   USAGE_ERROR: 'USAGE_ERROR',
   UNKNOWN_COMMAND: 'UNKNOWN_COMMAND',
