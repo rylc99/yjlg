@@ -86,3 +86,33 @@ export function classifyDocument(document = {}, taxonomy = DEFAULT_TAXONOMY) {
  * returning a new array with `category`, `categoryLabel`, `tags`,
  * `classification` and `sourcePath` preserved.
  */
+export function classifyCorpus(documents, taxonomy = DEFAULT_TAXONOMY) {
+  const config = normalizeTaxonomy(taxonomy);
+  const results = [];
+  const categoryDistribution = {};
+  for (const category of config.categories) categoryDistribution[category.id] = 0;
+  categoryDistribution[config.fallbackCategory] ??= 0;
+  categoryDistribution[config.defaultCategory] ??= 0;
+
+  for (const document of Array.isArray(documents) ? documents : []) {
+    const classified = classifyDocument(document, config);
+    categoryDistribution[classified.category] = (categoryDistribution[classified.category] || 0) + 1;
+    results.push({
+      ...document,
+      sourcePath: document?.sourcePath ?? document?.filePath ?? '',
+      category: classified.category,
+      categoryLabel: classified.categoryLabel,
+      tags: classified.tags,
+      classification: {
+        score: classified.score,
+        fallback: classified.fallback,
+        matchedKeywords: classified.matchedKeywords,
+        rejectedTags: classified.rejectedTags,
+        scores: classified.scores,
+      },
+    });
+  }
+  return { documents: results, categoryDistribution };
+}
+
+export { uniqueLower };
