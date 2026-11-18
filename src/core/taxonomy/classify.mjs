@@ -80,3 +80,9 @@ export function classifyDocument(document = {}, taxonomy = DEFAULT_TAXONOMY) {
     fallback,
   };
 }
+
+/**
+ * Applies taxonomy classification to a list of parsed document records,
+ * returning a new array with `category`, `categoryLabel`, `tags`,
+ * `classification` and `sourcePath` preserved.
+ */
