@@ -37,3 +37,26 @@ export function canonicalizeTag(raw, taxonomy = DEFAULT_TAXONOMY) {
   }
   return tag;
 }
+
+/**
+ * Normalizes a list of tags, deduplicates via canonical aliases, keeps a
+ * deterministic sorted order and reports dropped invalid entries.
+ */
+export function normalizeTags(tags, taxonomy = DEFAULT_TAXONOMY) {
+  const config = normalizeTaxonomy(taxonomy).normalize;
+  const canonical = new Set();
+  const rejected = [];
+  const input = Array.isArray(tags) ? tags : [];
+  for (const raw of input) {
+    const value = canonicalizeTag(raw, { ...taxonomy, normalize: config });
+    if (!value) {
+      rejected.push(raw);
+      continue;
+    }
+    canonical.add(value);
+  }
+  return {
+    tags: [...canonical].sort((a, b) => a.localeCompare(b, 'zh-Hans-CN')),
+    rejected,
+  };
+}
