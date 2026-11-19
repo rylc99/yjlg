@@ -1,5 +1,14 @@
 import { ContentError, normalizeContentError } from './content-error.mjs';
-import { ErrorCode, ALL_ERROR_CODES, MigrationErrorCode, ParseErrorCode, ValidationErrorCode } from './codes.mjs';
+import {
+  ErrorCode,
+  ALL_ERROR_CODES,
+  MigrationErrorCode,
+  ParseErrorCode,
+  ValidationErrorCode,
+  TaxonomyErrorCode,
+  DedupeErrorCode,
+  ReportErrorCode,
+} from './codes.mjs';
 import { EXIT_CODES, USAGE_ERROR_CODES, exitCodeForError } from './exit-codes.mjs';
 
 /**
