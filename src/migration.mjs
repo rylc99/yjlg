@@ -68,7 +68,7 @@ export function readMigrationMap(root, config) {
 }
 
 export function buildMigrationMap(root, config) {
-  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root);
+  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root, { allowRoot: true });
   const articlesDir = toPosix(config.articlesDirectory).replace(/\/+$/, '');
   const names = rootLevelMarkdownFiles(sourceDir, config.extension);
   const seenTargets = new Set();
