@@ -117,7 +117,7 @@ export function writeJsonAtomic(filePath, value) {
 export function migrate(root = process.cwd(), options = {}) {
   const config = options.config || loadConfig(root);
   const existingMap = readMigrationMap(root, config);
-  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root);
+  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root, { allowRoot: true });
   const remaining = rootLevelMarkdownFiles(sourceDir, config.extension);
 
   if (remaining.length === 0) {
