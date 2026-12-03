@@ -7,7 +7,6 @@ import {
   allocateSlug,
   createDocument,
   createIndexPayload,
-  normalizeParseError,
   validateIndexPayload,
 } from './models/index.mjs';
 import { safeParseMarkdownBuffer } from './parser/index.mjs';
