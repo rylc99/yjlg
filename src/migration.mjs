@@ -206,7 +206,7 @@ export function verifyMigration(root = process.cwd(), options = {}) {
     }
   }
 
-  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root);
+  const sourceDir = assertSafeRelativePath(config.sourceDirectory, root, { allowRoot: true });
   const leftoverRoot = rootLevelMarkdownFiles(sourceDir, config.extension);
   if (leftoverRoot.length > 0) errors.push(`Unmigrated root Markdown files: ${leftoverRoot.join(', ')}`);
 
