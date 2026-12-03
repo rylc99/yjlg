@@ -262,7 +262,7 @@ export function rollbackMigration(root = process.cwd(), options = {}) {
 export function migrationStatus(root = process.cwd(), options = {}) {
   const config = options.config || loadConfig(root);
   const map = readMigrationMap(root, config);
-  const rootFiles = rootLevelMarkdownFiles(assertSafeRelativePath(config.sourceDirectory, root), config.extension);
+  const rootFiles = rootLevelMarkdownFiles(assertSafeRelativePath(config.sourceDirectory, root, { allowRoot: true }), config.extension);
   const articlesDir = assertSafeRelativePath(config.articlesDirectory, root);
   const articleFiles = fs.existsSync(articlesDir)
     ? fs.readdirSync(articlesDir).filter((name) => name.toLowerCase().endsWith(config.extension))
