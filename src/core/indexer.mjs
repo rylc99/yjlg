@@ -4,9 +4,6 @@ import { loadConfig, readMigrationMap, writeJsonAtomic } from '../migration.mjs'
 import { assertSafeRelativePath, projectRelative, toPosix } from '../paths.mjs';
 import { ParseError, ParseErrorCode, normalizeParseError, ValidationErrorCode } from './errors/index.mjs';
 import {
-  ParseError,
-  ParseErrorCode,
-  ValidationErrorCode,
   allocateSlug,
   createDocument,
   createIndexPayload,
