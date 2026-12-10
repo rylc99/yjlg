@@ -53,3 +53,38 @@ export function assertConfigVersion(version, kind = 'migration', options = {}) {
   }
   return version;
 }
+
+/**
+ * Reads a versioned JSON config from a safe project-relative path and checks
+ * its `version` field before returning the parsed object.
+ */
+export function readVersionedConfig(root, relativePath, options = {}) {
+  const kind = options.kind ?? 'migration';
+  const spec = CONFIG_KINDS[kind];
+  if (!spec) throw new TypeError(`Unknown config kind: ${kind}`);
+  const code = options.code ?? spec.code;
+  let absolutePath;
+  try {
+    absolutePath = assertSafeRelativePath(relativePath, root);
+  } catch (error) {
+    throw configError(code, error.message, relativePath);
+  }
+  if (!fs.existsSync(absolutePath)) {
+    throw configError(code, `Config file not found: ${relativePath}`, relativePath, { reason: 'missing' });
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(absolutePath, 'utf8'));
+  } catch (error) {
+    throw configError(code, `Invalid config JSON: ${error.message}`, relativePath, { reason: 'invalid-json' });
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw configError(code, 'Config must be a JSON object', relativePath, { reason: 'invalid-shape' });
+  }
+  assertConfigVersion(parsed.version, kind, {
+    supportedVersion: options.supportedVersion,
+    code,
+    filePath: relativePath,
+  });
+  return { config: parsed, filePath: relativePath, version: parsed.version };
+}
