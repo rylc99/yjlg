@@ -3,6 +3,8 @@ import path from 'node:path';
 import { inspectBytes } from './encoding.mjs';
 import { sha256Hex, verifyChecksum } from './checksum.mjs';
 import { assertSafeRelativePath, projectRelative, rootLevelMarkdownFiles, toPosix } from './paths.mjs';
+import { assertConfigVersion, readVersionedConfig } from './core/config/index.mjs';
+import { compareCodePoints } from './core/sorting/index.mjs';
 
 export const MIGRATION_SCHEMA_VERSION = 1;
 
