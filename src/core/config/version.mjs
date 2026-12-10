@@ -18,3 +18,13 @@ export const CONFIG_KINDS = Object.freeze({
     path: 'config/validation-rules.json',
   }),
 });
+
+function configError(code, message, filePath, details = {}) {
+  return new ParseError(code, message, { filePath, details });
+}
+
+/**
+ * Fails closed when a config version is missing, non-integral or unsupported.
+ * String values such as "1" are rejected so accidental stringified versions
+ * cannot silently pass loose equality checks.
+ */
