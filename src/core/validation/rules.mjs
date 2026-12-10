@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ParseError, ValidationErrorCode } from '../errors/index.mjs';
 import { assertSafeRelativePath } from '../../paths.mjs';
+import { assertConfigVersion, readVersionedConfig } from '../config/index.mjs';
 
 export const DEFAULT_VALIDATION_RULES_PATH = 'config/validation-rules.json';
 
