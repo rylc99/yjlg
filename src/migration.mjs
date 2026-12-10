@@ -28,6 +28,7 @@ export function loadConfig(root, configRelativePath = 'config/migration.config.j
     extension: '.md',
     hashAlgorithm: 'sha256',
     conflictPolicy: 'error',
+    strictValidation: true,
     encodingCandidates: ['utf-8', 'gb18030', 'utf-16le', 'utf-16be'],
     ...parsed,
   };
