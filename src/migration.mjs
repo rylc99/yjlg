@@ -17,16 +17,7 @@ export class MigrationError extends Error {
 }
 
 export function loadConfig(root, configRelativePath = 'config/migration.config.json') {
-  const configPath = assertSafeRelativePath(configRelativePath, root);
-  if (!fs.existsSync(configPath)) {
-    throw new MigrationError(`Config file not found: ${configRelativePath}`, 'CONFIG_MISSING');
-  }
-  let parsed;
-  try {
-    parsed = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-  } catch (error) {
-    throw new MigrationError(`Invalid config JSON: ${error.message}`, 'CONFIG_INVALID');
-  }
+  const { config: parsed } = readVersionedConfig(root, configRelativePath, { kind: 'migration' });
   const config = {
     version: 1,
     sourceDirectory: '.',
