@@ -23,6 +23,8 @@ export function loadConfig(root, configRelativePath = 'config/migration.config.j
     sourceDirectory: '.',
     articlesDirectory: 'content/articles',
     mapFile: 'content/migration-map.json',
+    rollbackDirectory: 'content/rollback',
+    rollbackManifest: 'content/rollback/manifest.json',
     extension: '.md',
     hashAlgorithm: 'sha256',
     conflictPolicy: 'error',
