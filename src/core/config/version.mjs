@@ -28,3 +28,28 @@ function configError(code, message, filePath, details = {}) {
  * String values such as "1" are rejected so accidental stringified versions
  * cannot silently pass loose equality checks.
  */
+export function assertConfigVersion(version, kind = 'migration', options = {}) {
+  const spec = CONFIG_KINDS[kind];
+  if (!spec) throw new TypeError(`Unknown config kind: ${kind}`);
+  const supported = options.supportedVersion ?? SUPPORTED_CONFIG_VERSION;
+  const code = options.code ?? spec.code;
+  const filePath = options.filePath ?? spec.path;
+
+  if (!Number.isInteger(version) || version < 1) {
+    throw configError(
+      code,
+      `Invalid ${kind} config version: ${JSON.stringify(version)}; expected a positive integer`,
+      filePath,
+      { version, supportedVersion: supported },
+    );
+  }
+  if (version !== supported) {
+    throw configError(
+      code,
+      `Unsupported ${kind} config version: ${version}; supported version is ${supported}`,
+      filePath,
+      { version, supportedVersion: supported },
+    );
+  }
+  return version;
+}
