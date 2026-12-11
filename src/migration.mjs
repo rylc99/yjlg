@@ -46,7 +46,6 @@ export function loadConfig(root, configRelativePath = 'config/migration.config.j
   }
   assertSafeRelativePath(config.sourceDirectory, root, { allowRoot: true });
   return config;
-  return config;
 }
 
 export function readMigrationMap(root, config) {
