@@ -41,8 +41,9 @@ export function loadConfig(root, configRelativePath = 'config/migration.config.j
   if (!Array.isArray(config.encodingCandidates) || config.encodingCandidates.length === 0) {
     throw new MigrationError('Config encodingCandidates must be a non-empty array', 'CONFIG_INVALID');
   }
-  assertSafeRelativePath(config.articlesDirectory, root);
-  assertSafeRelativePath(config.mapFile, root);
+  for (const pathField of ['articlesDirectory', 'mapFile', 'rollbackDirectory', 'rollbackManifest']) {
+    assertSafeRelativePath(config[pathField], root);
+  }
   assertSafeRelativePath(config.sourceDirectory, root, { allowRoot: true });
   return config;
   return config;
