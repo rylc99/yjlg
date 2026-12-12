@@ -217,7 +217,7 @@ export function verifyMigration(root = process.cwd(), options = {}) {
     if (!seenTargets.has(file)) errors.push(`Unexpected file in articles directory: ${file}`);
   }
 
-  return { ok: errors.length === 0, totalFiles: map.entries.length, errors };
+  return { ok: errors.length === 0, totalFiles: map.entries.length, errors: [...new Set(errors)].sort(compareCodePoints) };
 }
 
 export function rollbackMigration(root = process.cwd(), options = {}) {
