@@ -52,5 +52,5 @@ export function rootLevelMarkdownFiles(root, extension = '.md', options = {}) {
   return entries
     .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(extension))
     .map((entry) => entry.name)
-    .sort((a, b) => a.localeCompare(b, 'en'));
+    .sort(comparator);
 }
