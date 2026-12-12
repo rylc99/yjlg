@@ -211,6 +211,7 @@ export function verifyMigration(root = process.cwd(), options = {}) {
     ? fs.readdirSync(targetDir, { withFileTypes: true })
       .filter((item) => item.isFile() && item.name.toLowerCase().endsWith(config.extension))
       .map((item) => `${toPosix(config.articlesDirectory).replace(/\/+$/, '')}/${item.name}`)
+      .sort(compareCodePoints)
     : [];
   for (const file of actualTargets) {
     if (!seenTargets.has(file)) errors.push(`Unexpected file in articles directory: ${file}`);
