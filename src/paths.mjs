@@ -40,7 +40,14 @@ export function projectRelative(root, absolutePath) {
   return rel;
 }
 
-export function rootLevelMarkdownFiles(root, extension = '.md') {
+export function comparePaths(a, b) {
+  const left = String(a ?? '');
+  const right = String(b ?? '');
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+export function rootLevelMarkdownFiles(root, extension = '.md', options = {}) {
+  const comparator = options.comparator || comparePaths;
   const entries = fs.readdirSync(path.resolve(root), { withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(extension))
