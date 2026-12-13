@@ -96,3 +96,25 @@ export function validateRunReport(report) {
   }
   return errors;
 }
+
+export function formatRunReport(report) {
+  const lines = [
+    `Report [${report.command}] status=${report.status} (schema v${report.schemaVersion})`,
+  ];
+  if (report.configVersion !== null) lines.push(`  configVersion: ${report.configVersion}`);
+  if (report.migration) {
+    lines.push(`  migration: ${report.migration.status ?? 'n/a'} (${report.migration.migratedCount}/${report.migration.totalFiles})`);
+    if (report.migration.verificationOk === false) {
+      lines.push(`  verificationErrors: ${report.migration.verificationErrors.length}`);
+    }
+  }
+  if (report.index) {
+    lines.push(`  index: ${report.index.indexedCount}/${report.index.totalFiles} indexed, ${report.index.errorCount} error(s)`);
+  }
+  lines.push(`  errors: ${report.counts.errors}, warnings: ${report.counts.warnings}`);
+  for (const issue of report.errors) {
+    lines.push(`    - [${issue.code}] ${issue.filePath || '(unknown)'}: ${issue.message}`);
+  }
+  return lines.join('\n');
+}
+
