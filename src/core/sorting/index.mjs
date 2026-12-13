@@ -46,3 +46,16 @@ export function sortIssueList(issues) {
     ),
   );
 }
+
+export function sortReportByFile(byFile) {
+  const entries = byFile && typeof byFile === 'object' ? Object.entries(byFile) : [];
+  return Object.fromEntries(
+    stableSort(entries, (a, b) => comparePaths(a[0], b[0]))
+      .map(([filePath, issues]) => [toPosix(filePath), sortIssueList(issues)]),
+  );
+}
+
+/**
+ * Recursively sorts object keys (arrays keep their element order) so JSON
+ * serialization is deterministic regardless of insertion order.
+ */
