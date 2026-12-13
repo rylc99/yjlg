@@ -73,3 +73,26 @@ export function createRunReport({
     summary,
   };
 }
+
+export function validateRunReport(report) {
+  if (!report || typeof report !== 'object' || Array.isArray(report)) {
+    return ['Run report must be an object'];
+  }
+  const errors = [];
+  if (report.schemaVersion !== REPORT_SCHEMA_VERSION) {
+    errors.push(`Unsupported report schemaVersion: ${report.schemaVersion}`);
+  }
+  if (typeof report.command !== 'string' || report.command.length === 0) {
+    errors.push('Report command must be a non-empty string');
+  }
+  if (!['ok', 'partial', 'failed'].includes(report.status)) {
+    errors.push(`Invalid report status: ${report.status}`);
+  }
+  if (!report.counts || report.counts.errors !== (Array.isArray(report.errors) ? report.errors.length : 0)) {
+    errors.push('Report counts.errors does not match errors length');
+  }
+  if (!Array.isArray(report.errors) || !Array.isArray(report.warnings)) {
+    errors.push('Report errors and warnings must be arrays');
+  }
+  return errors;
+}
