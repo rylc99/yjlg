@@ -101,3 +101,48 @@ export function formatLogLine(record, format = 'json') {
  * key ordering, error normalization and sensitive-field redaction.
  * Log output never goes to stdout so CLI JSON results remain machine-readable.
  */
+export function createLogger(options = {}) {
+  const level = normalizeLevel(options.level ?? 'info');
+  const format = options.format === 'text' ? 'text' : 'json';
+  const sink = options.sink ?? createStreamSink(options.stream ?? process.stderr);
+  const clock = options.clock ?? (() => new Date().toISOString());
+  const component = options.component ?? null;
+  const redactedFields = options.redactedFields ?? DEFAULT_REDACTED_FIELDS;
+  const entries = options.entries ?? [];
+
+  const emit = (levelName, message, context = {}) => {
+    if (LOG_LEVEL_PRIORITY[levelName] < LOG_LEVEL_PRIORITY[level]) return null;
+    const record = redactSensitive({
+      timestamp: clock(),
+      level: levelName,
+      message: String(message),
+      ...(component ? { component } : {}),
+      ...(context && typeof context === 'object' ? context : { context }),
+    }, redactedFields);
+    entries.push(record);
+    sink(formatLogLine(record, format));
+    return record;
+  };
+
+  const logger = {
+    level,
+    format,
+    entries,
+    debug: (message, context) => emit('debug', message, context),
+    info: (message, context) => emit('info', message, context),
+    warn: (message, context) => emit('warn', message, context),
+    error: (message, context) => emit('error', message, context),
+    child(childComponent) {
+      return createLogger({
+        level,
+        format,
+        sink,
+        clock,
+        redactedFields,
+        entries,
+        component: component ? `${component}/${childComponent}` : String(childComponent),
+      });
+    },
+  };
+  return logger;
+}
