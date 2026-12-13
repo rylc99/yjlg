@@ -25,3 +25,51 @@ export function summarizeIndexPayload(payload) {
   };
 }
 
+export function summarizeMigrationResult(result, verification = null) {
+  if (!result) return null;
+  return {
+    status: result.status ?? null,
+    migratedCount: result.migratedCount ?? result.restoredCount ?? 0,
+    totalFiles: result.totalFiles ?? 0,
+    verificationOk: verification ? verification.ok : null,
+    verificationErrors: verification ? [...verification.errors].sort() : [],
+  };
+}
+
+/**
+ * Builds a deterministic, machine-readable run report tying together config,
+ * migration, validation and index results for a single CLI invocation.
+ */
+export function createRunReport({
+  command = 'unknown',
+  status = 'ok',
+  generatedAt = new Date().toISOString(),
+  configVersion = null,
+  migration = null,
+  verification = null,
+  index = null,
+  logging = null,
+  errors = [],
+  warnings = [],
+  summary = {},
+} = {}) {
+  const normalizedStatus = ['ok', 'partial', 'failed'].includes(status) ? status : 'failed';
+  const sortedErrors = sortIssueList(errors);
+  return {
+    schemaVersion: REPORT_SCHEMA_VERSION,
+    generatedAt,
+    command,
+    status: normalizedStatus,
+    configVersion,
+    counts: {
+      errors: sortedErrors.length,
+      warnings: warnings.length,
+    },
+    migration: summarizeMigrationResult(migration, verification),
+    index: summarizeIndexPayload(index),
+    logging,
+    warnings: [...warnings].sort(),
+    errors: sortedErrors,
+    summary,
+  };
+}
