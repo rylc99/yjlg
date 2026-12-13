@@ -118,3 +118,34 @@ export function formatRunReport(report) {
   return lines.join('\n');
 }
 
+export function writeRunReport(root, relativePath = DEFAULT_REPORT_FILE, report = {}) {
+  const errors = validateRunReport(report);
+  if (errors.length > 0) {
+    throw reportError(ReportErrorCode.REPORT_INVALID, `Invalid run report: ${errors.join('; ')}`, { errors });
+  }
+  const absolutePath = assertSafeRelativePath(relativePath, root);
+  try {
+    writeJsonAtomic(absolutePath, report);
+  } catch (error) {
+    throw reportError(ReportErrorCode.REPORT_WRITE_ERROR, `Failed to write run report: ${error.message}`);
+  }
+  return { filePath: relativePath, report };
+}
+
+export function readRunReport(root, relativePath = DEFAULT_REPORT_FILE) {
+  const absolutePath = assertSafeRelativePath(relativePath, root);
+  if (!fs.existsSync(absolutePath)) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(fs.readFileSync(absolutePath, 'utf8'));
+  } catch (error) {
+    throw reportError(ReportErrorCode.REPORT_INVALID, `Invalid run report JSON: ${error.message}`);
+  }
+  const errors = validateRunReport(parsed);
+  if (errors.length > 0) {
+    throw reportError(ReportErrorCode.REPORT_INVALID, `Invalid run report schema: ${errors.join('; ')}`, { errors });
+  }
+  return parsed;
+}
+
+export { stableStringify, sortReportByFile };
