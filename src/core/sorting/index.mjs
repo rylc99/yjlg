@@ -30,3 +30,19 @@ export function stableSort(items, comparator, keyFn = (item) => item) {
     })
     .map(({ value }) => value);
 }
+
+export function sortByKey(items, keyFn) {
+  return stableSort(items, (a, b) => compareCodePoints(a, b), keyFn);
+}
+
+export function sortIssueList(issues) {
+  return stableSort(
+    Array.isArray(issues) ? issues : [],
+    (a, b) => (
+      comparePaths(a?.filePath, b?.filePath)
+      || compareCodePoints(a?.code, b?.code)
+      || ((Number(a?.line) || 0) - (Number(b?.line) || 0))
+      || compareCodePoints(a?.message, b?.message)
+    ),
+  );
+}
