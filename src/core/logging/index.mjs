@@ -52,3 +52,34 @@ export function createStreamSink(stream = process.stderr) {
   };
 }
 
+export function serializeError(error) {
+  if (!error) return null;
+  if (typeof error !== 'object') return { message: String(error) };
+  const result = {
+    name: error.name || 'Error',
+    message: error.message || String(error),
+  };
+  if (typeof error.code === 'string') result.code = error.code;
+  if (typeof error.stage === 'string') result.stage = error.stage;
+  if (error.filePath !== undefined && error.filePath !== null) result.filePath = error.filePath;
+  if (error.details && typeof error.details === 'object') result.details = error.details;
+  return result;
+}
+
+function redactValue(value, fields, depth = 0) {
+  if (value === null || value === undefined || typeof value !== 'object') return value;
+  if (depth >= MAX_DEPTH) return '[Truncated]';
+  if (value instanceof Error) return serializeError(value);
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, fields, depth + 1));
+  const output = {};
+  for (const [key, item] of Object.entries(value)) {
+    output[key] = fields.includes(key.toLowerCase()) ? '[REDACTED]' : redactValue(item, fields, depth + 1);
+  }
+  return output;
+}
+
+export function redactSensitive(value, fields = DEFAULT_REDACTED_FIELDS) {
+  const lowered = fields.map((field) => String(field).toLowerCase());
+  return redactValue(value, lowered, 0);
+}
+
