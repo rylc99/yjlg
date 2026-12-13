@@ -59,3 +59,20 @@ export function sortReportByFile(byFile) {
  * Recursively sorts object keys (arrays keep their element order) so JSON
  * serialization is deterministic regardless of insertion order.
  */
+export function sortObjectKeys(value, seen = new WeakSet()) {
+  if (Array.isArray(value)) return value.map((item) => sortObjectKeys(item, seen));
+  if (value === null || typeof value !== 'object') return value;
+  if (value instanceof Date) return value.toISOString();
+  if (seen.has(value)) return '[Circular]';
+  seen.add(value);
+  const sorted = {};
+  for (const key of Object.keys(value).sort(compareCodePoints)) {
+    sorted[key] = sortObjectKeys(value[key], seen);
+  }
+  seen.delete(value);
+  return sorted;
+}
+
+export function stableStringify(value, space = 0) {
+  return JSON.stringify(sortObjectKeys(value), null, space);
+}
