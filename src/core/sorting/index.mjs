@@ -14,3 +14,19 @@ export function compareCodePoints(a, b) {
 export function comparePaths(a, b) {
   return compareCodePoints(toPosix(String(a ?? '')), toPosix(String(b ?? '')));
 }
+
+/**
+ * Decorates items with their original index so equal keys retain input order
+ * on every JavaScript engine (Array.prototype.sort stability is guaranteed in
+ * modern engines, but the explicit tie-breaker makes intent unambiguous).
+ */
+export function stableSort(items, comparator, keyFn = (item) => item) {
+  if (!Array.isArray(items)) return [];
+  return items
+    .map((value, index) => ({ value, index }))
+    .sort((a, b) => {
+      const result = comparator(keyFn(a.value), keyFn(b.value), a.value, b.value);
+      return result !== 0 ? result : a.index - b.index;
+    })
+    .map(({ value }) => value);
+}
