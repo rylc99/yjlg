@@ -83,3 +83,21 @@ export function redactSensitive(value, fields = DEFAULT_REDACTED_FIELDS) {
   return redactValue(value, lowered, 0);
 }
 
+export function formatLogLine(record, format = 'json') {
+  if (format === 'text') {
+    const context = Object.entries(record)
+      .filter(([key]) => !['timestamp', 'level', 'message'].includes(key))
+      .map(([key, value]) => `${key}=${typeof value === 'string' ? value : stableStringify(value)}`);
+    return [record.timestamp, `[${String(record.level).toUpperCase()}]`, record.message, ...context]
+      .filter(Boolean)
+      .join(' ');
+  }
+  if (format !== 'json') throw new RangeError(`Unknown log format: ${format}`);
+  return stableStringify(record);
+}
+
+/**
+ * Creates a JSON-lines structured logger with level filtering, deterministic
+ * key ordering, error normalization and sensitive-field redaction.
+ * Log output never goes to stdout so CLI JSON results remain machine-readable.
+ */
